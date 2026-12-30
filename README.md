@@ -94,3 +94,24 @@ See the [README of the project template](README-compose.md) for instructions on 
 ## Credits
 
 Logo designed by InochiPM.
+
+## Recorder spectrogram
+
+Drag the thin handle between the waveform and spectrogram to resize them. Open Settings → View → Spectrogram Colors to choose a palette or turn analysis off. The plot covers 0–10 kHz. The recording and playback views share a timeline.
+
+On desktop, open Help → Open App Directory. Add custom vLabeler palette JSON files to `spectrogram-palettes`, then reopen the color selector. Give each palette a unique name. Use RGB or ARGB hex values with an initial weight of zero and positive weights for subsequent transitions. For example, save the following as `Ember.json`.
+
+```json
+{
+  "name": "Ember",
+  "items": [
+    {"color": "#100E25", "weight": 0},
+    {"color": "#B64242", "weight": 3},
+    {"color": "#FFEDB5", "weight": 1}
+  ]
+}
+```
+
+The Inferno, Magma, Plasma and Viridis palette data was adapted from
+[vLabeler](https://github.com/sdercolin/vlabeler/tree/main/src/jvmMain/resources/palette)
+by sdercolin and contributors under Apache 2.0.

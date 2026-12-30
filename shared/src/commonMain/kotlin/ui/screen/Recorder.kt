@@ -2,6 +2,15 @@ package ui.screen
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -104,6 +113,7 @@ fun Recorder(
                 hasFile = model.currentSentence.isFinished,
                 isRecording = model.isRecording,
                 flow = model.waveformFlow,
+                spectrum = model.spectrumFlow,
                 playingProgress = model.playingProgress,
                 isInteractionSuspended = model.isBusy,
                 onTogglePlaying = model::togglePlaying,
@@ -234,6 +244,7 @@ private fun ColumnScope.RecorderWaveform(
     hasFile: Boolean,
     isRecording: Boolean,
     flow: Flow<Array<Array<FloatArray>>>,
+    spectrum: Flow<List<ByteArray>>,
     playingProgress: Float?,
     isInteractionSuspended: Boolean,
     onTogglePlaying: () -> Unit,
@@ -243,6 +254,20 @@ private fun ColumnScope.RecorderWaveform(
     val isDarkMode = LocalThemeIsDarkMode.current
     val paperColor = if (isDarkMode) Color.Black else Color.White
     Box(modifier = Modifier.weight(1f).fillMaxWidth().background(color = paperColor)) {
+        val preferences = LocalAppPreferenceRepository.current
+        val settings by preferences.flow.collectAsState()
+        val selected = remember(settings.spectrogramPalette) {
+            savedRamp(palettes(), settings.spectrogramPalette)
+        }
+        var fraction by remember(settings.spectrogramHeight) {
+            mutableStateOf(settings.spectrogramHeight.coerceIn(.1f, .9f))
+        }
+        var graphHeight by remember { mutableStateOf(0) }
+        var barHeight by remember { mutableStateOf(0) }
+        val drag = rememberDraggableState { delta ->
+            if (graphHeight > 0) fraction = (fraction - delta / graphHeight).coerceIn(.1f, .9f)
+        }
+        val columns by spectrum.collectAsState(initial = emptyList())
         val data by flow.collectAsState(initial = emptyArray())
         val color = if (isDarkMode) {
             if (isRecording) MaterialTheme.colors.secondary else MaterialTheme.colors.primary
@@ -251,9 +276,13 @@ private fun ColumnScope.RecorderWaveform(
         }
         val playerCursorColor = if (isDarkMode) MaterialTheme.colors.secondary else MaterialTheme.colors.primaryVariant
 
-        Column(modifier = Modifier.fillMaxSize().padding(bottom = 8.dp)) {
+        if (hasFile && !isRecording) {
+            Box(Modifier.fillMaxSize().clickable(enabled = !isInteractionSuspended, onClick = onTogglePlaying))
+        }
+        val split = selected.colors.isNotEmpty() && columns.isNotEmpty() && !data.firstOrNull().isNullOrEmpty()
+        Column(modifier = Modifier.fillMaxSize().onSizeChanged { graphHeight = it.height }) {
             for (channelIndex in data.indices) {
-                Canvas(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                Canvas(modifier = Modifier.fillMaxWidth().weight(if (split) (1f - fraction) / data.size else 1f)) {
                     val width = size.width.toInt()
                     val height = size.height.toInt()
                     val halfHeight = height / 2
@@ -282,7 +311,7 @@ private fun ColumnScope.RecorderWaveform(
                         )
                     }
                     if (playingProgress != null && playingProgress in 0f..1f) {
-                        val x = playingProgress * width
+                        val x = -offset + playingProgress * (width + offset)
                         drawLine(
                             color = playerCursorColor,
                             start = Offset(x, 0f),
@@ -291,6 +320,32 @@ private fun ColumnScope.RecorderWaveform(
                         )
                     }
                 }
+            }
+            if (split) {
+                SpectrumView(
+                    Modifier.fillMaxWidth().weight(fraction), columns, selected,
+                    data.firstOrNull()?.size ?: 0, playingProgress, playerCursorColor,
+                )
+            }
+        }
+        if (split) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(if (isMobile) 18.dp else 12.dp)
+                    .onSizeChanged { barHeight = it.height }
+                    .offset {
+                        IntOffset(0, (graphHeight * (1f - fraction)).roundToInt() - barHeight / 2)
+                    }
+                    .draggable(
+                        state = drag,
+                        orientation = Orientation.Vertical,
+                        onDragStopped = {
+                            preferences.update { copy(spectrogramHeight = fraction) }
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Divider(color = MaterialTheme.colors.onSurface.copy(alpha = .35f), thickness = 1.dp)
+                Spacer(Modifier.size(44.dp, 4.dp).background(MaterialTheme.colors.primary, RoundedCornerShape(2.dp)))
             }
         }
         val iconTint = if (isDarkMode) {
@@ -302,7 +357,6 @@ private fun ColumnScope.RecorderWaveform(
         if (hasFile && !isRecording) {
             Box(
                 modifier = Modifier.fillMaxSize()
-                    .clickable(enabled = isInteractionSuspended.not(), onClick = onTogglePlaying)
                     .padding(if (isMobile) 12.dp else 24.dp),
             ) {
                 val icon = if (playingProgress != null) Icons.Default.Square else Icons.Default.PlayArrow
@@ -318,22 +372,28 @@ private fun ColumnScope.RecorderWaveform(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .padding(6.dp)
+                .widthIn(max = 220.dp)
+                .background(Color(0xD9181820), RoundedCornerShape(5.dp))
                 .clickable(enabled = isRecording.not()) { onClickGuideAudioName() }
-                .padding(if (isMobile) 12.dp else 24.dp),
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = guideAudioName ?: string(Strings.SessionScreenNoGuideAudio),
                 style = MaterialTheme.typography.caption,
                 fontSize = if (isMobile) 10.sp else MaterialTheme.typography.caption.fontSize,
-                color = iconTint,
+                modifier = Modifier.weight(1f, fill = false),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = Color.White,
             )
             Spacer(modifier = Modifier.width(if (isMobile) 4.dp else 8.dp))
             Icon(
-                modifier = Modifier.size(iconSize),
+                modifier = Modifier.size(17.dp),
                 imageVector = Icons.Default.MusicNote,
                 contentDescription = string(Strings.SessionScreenActionConfigureGuideAudio),
-                tint = iconTint,
+                tint = Color(0xFFFFC65C),
             )
         }
     }

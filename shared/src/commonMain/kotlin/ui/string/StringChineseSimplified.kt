@@ -133,6 +133,7 @@ fun Strings.zhHans(): String? =
         PreferenceAudioBackendAuto -> "自动"
         PreferenceDeviceNameNotFoundTemplate -> "{0}（未知）"
         PreferenceGroupView -> "视图"
+        PreferenceSpectrumColors -> "频谱图配色"
         PreferenceTitleBarStyle -> "标题栏样式"
         PreferenceTitleBarStyleFileName -> "仅文件名"
         PreferenceTitleBarStyleFileNameWithComment -> "文件名 + 注释（小）"

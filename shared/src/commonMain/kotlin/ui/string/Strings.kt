@@ -123,6 +123,7 @@ enum class Strings {
     PreferenceAudioBackendAuto,
     PreferenceDeviceNameNotFoundTemplate,
     PreferenceGroupView,
+    PreferenceSpectrumColors,
     PreferenceTitleBarStyle,
     PreferenceTitleBarStyleFileName,
     PreferenceTitleBarStyleFileNameWithComment,

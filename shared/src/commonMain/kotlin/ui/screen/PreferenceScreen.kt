@@ -1,5 +1,8 @@
 package ui.screen
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -305,6 +308,9 @@ private fun ScreenContent() {
             )
         }
         Group(title = string(Strings.PreferenceGroupView)) {
+            SpectrumPreference(value.spectrogramPalette) { name ->
+                repository.update { copy(spectrogramPalette = name) }
+            }
             SelectionItem(
                 title = string(Strings.PreferenceTitleBarStyle),
                 value = value.titleBarStyle,
@@ -561,4 +567,41 @@ private fun Item(
             it()
         }
     }
+}
+
+@Composable
+private fun SpectrumPreference(name: String?, select: (String) -> Unit) {
+    val title = string(Strings.PreferenceSpectrumColors)
+    var options by remember { mutableStateOf(palettes()) }
+    var open by remember { mutableStateOf(false) }
+    val current = remember(options, name) { savedRamp(options, name) }
+    Item(title = title, info = current.name, onClick = {
+        options = palettes()
+        open = true
+    })
+    if (!open) return
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(title, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                options.forEach { ramp ->
+                    Column(Modifier.fillMaxWidth().clickable {
+                        select(ramp.name)
+                        open = false
+                    }.padding(vertical = 10.dp)) {
+                        Text(if (ramp.name == current.name) "✓  " + ramp.name else ramp.name)
+                        if (ramp.colors.isNotEmpty()) {
+                            Spacer(Modifier.height(5.dp))
+                            Spacer(Modifier.fillMaxWidth().height(10.dp)
+                                .background(Brush.horizontalGradient(ramp.colors)))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { open = false }) { Text(string(Strings.CommonCancel)) }
+        },
+    )
 }

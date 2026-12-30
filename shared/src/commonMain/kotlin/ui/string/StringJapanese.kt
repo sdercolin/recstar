@@ -143,6 +143,7 @@ fun Strings.ja(): String? =
         PreferenceAudioBackendAuto -> "自動"
         PreferenceDeviceNameNotFoundTemplate -> "{0}（不明）"
         PreferenceGroupView -> "表示"
+        PreferenceSpectrumColors -> "スペクトログラムの配色"
         PreferenceTitleBarStyle -> "タイトルバーのスタイル"
         PreferenceTitleBarStyleFileName -> "ファイル名のみ"
         PreferenceTitleBarStyleFileNameWithComment -> "ファイル名 + コメント（小）"

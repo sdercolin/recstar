@@ -12,6 +12,8 @@ import util.Log
 
 @Suppress("UNUSED_VARIABLE")
 class WavReader {
+    var lastRate = 44100
+        private set
     /**
      * Reads the given [file] and returns the audio data as [WavData] (value in float -1~1). If the file has multiple
      * channels, the data will be merged into a single channel.
@@ -41,6 +43,7 @@ class WavReader {
         val numChannels = source.readShortLe()
         readSize += 2
         val sampleRate = source.readIntLe()
+        lastRate = sampleRate
         readSize += 4
         val byteRate = source.readIntLe()
         readSize += 4

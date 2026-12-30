@@ -18,6 +18,8 @@ data class AppPreference(
     val orientation: ScreenOrientation = ScreenOrientation.Auto,
     val customContentRootPath: String? = null,
     val recording: Recording = Recording(),
+    val spectrogramPalette: String? = null,
+    val spectrogramHeight: Float = 1.3f / 2.3f,
     val titleBarStyle: TitleBarStyle = TitleBarStyle.FileNameWithComment,
     val desiredInputName: String? = null,
     val desiredOutputName: String? = null,

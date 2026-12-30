@@ -281,11 +281,14 @@ class SessionScreenModel(
         recorder.waveDataFlow,
         screenModelScope,
         errorNotifier,
+        { appPreferenceRepository.value.sampleRate.value },
     ).apply {
+        setSpectrumEnabled(appPreferenceRepository.value.spectrogramPalette != "Off")
         switch(currentFile)
         recorderListener.waveformPainter = this
     }
 
+    val spectrumFlow = waveformPainter.spectrum
     val waveformFlow: Flow<Array<Array<FloatArray>>> = waveformPainter.flow
 
     private val guidePlayer = AudioPlayerProvider(
@@ -298,6 +301,11 @@ class SessionScreenModel(
     private var isPermissionGranted = permissionChecker.checkAndRequestRecordingPermission()
 
     init {
+        screenModelScope.launch {
+            appPreferenceRepository.flow.map { it.spectrogramPalette != "Off" }.distinctUntilChanged().collect {
+                waveformPainter.setSpectrumEnabled(it)
+            }
+        }
         screenModelScope.launch {
             appPreferenceRepository.flow.map { it.guideAudioVolume }.distinctUntilChanged().collect {
                 guidePlayer.setVolume(it)
