@@ -590,11 +590,41 @@ private fun SpectrumPreference(name: String?, select: (String) -> Unit) {
     val title = string(Strings.PreferenceSpectrumColors)
     var options by remember { mutableStateOf(palettes()) }
     var open by remember { mutableStateOf(false) }
+    val picker = LocalFileInteractor.current
+    var problem by remember { mutableStateOf<String?>(null) }
     val current = remember(options, name) { savedRamp(options, name) }
     Item(title = title, info = current.name, onClick = {
         options = palettes()
         open = true
     })
+    if (isDesktop) {
+        Item(
+            title = "Import Spectrogram Palette…",
+            info = problem ?: "Choose a JSON file to copy under its original name and apply.",
+            isError = problem != null,
+            onClick = {
+                picker.pickFile("Import Spectrogram Palette", listOf("json"), onFinish = { file ->
+                    if (file != null) {
+                        runCatching { importPalette(file) }.onSuccess { imported ->
+                            options = palettes()
+                            select(imported)
+                            problem = null
+                        }.onFailure {
+                            problem = it.message ?: "Could not import this palette."
+                        }
+                    }
+                })
+            },
+        )
+        Item(
+            title = "Open Spectrogram Palette Folder",
+            onClick = {
+                val directory = Paths.appRoot.resolve("spectrogram-palettes")
+                directory.mkdirs()
+                picker.requestOpenFolder(directory)
+            },
+        )
+    }
     if (!open) return
     AlertDialog(
         onDismissRequest = { open = false },
@@ -603,6 +633,7 @@ private fun SpectrumPreference(name: String?, select: (String) -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 options.forEach { ramp ->
                     Column(Modifier.fillMaxWidth().clickable {
+                        problem = null
                         select(ramp.name)
                         open = false
                     }.padding(vertical = 10.dp)) {

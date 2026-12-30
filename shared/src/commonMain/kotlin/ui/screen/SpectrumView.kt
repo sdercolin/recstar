@@ -14,6 +14,7 @@ internal class Ramp(val name: String, val colors: List<Color>)
 
 internal fun parseRamp(text: String): Ramp {
     val json = Json.parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject
+    require(json.getValue("name").jsonPrimitive.isString)
     val name = json.getValue("name").jsonPrimitive.content.trim()
     require(name.isNotEmpty() && name != "Off")
     val items = json.getValue("items").jsonArray
@@ -21,7 +22,7 @@ internal fun parseRamp(text: String): Ramp {
     var sum = 0.0
     val stops = items.mapIndexed { i, item ->
         val hex = item.jsonObject.getValue("color").jsonPrimitive.content.removePrefix("#")
-        require(hex.length == 6 || hex.length == 8)
+        require((hex.length == 6 || hex.length == 8) && hex.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' })
         val weight = item.jsonObject.getValue("weight").jsonPrimitive.double
         require(if (i == 0) weight == 0.0 else weight > 0)
         sum += weight
@@ -52,10 +53,10 @@ internal fun palettes(): List<Ramp> {
     val custom = runCatching {
         folder.mkdirs()
         folder.listFiles().filter {
-            it.isFile && it.name.endsWith(".json") && !it.name.endsWith(".example.json")
+            it.isFile && it.name.endsWith(".json", true) && !it.name.endsWith(".example.json", true)
         }.sortedBy { it.name }.mapNotNull { runCatching { parseRamp(it.readText()) }.getOrNull() }
     }.getOrDefault(emptyList())
-    return (builtInRamps + custom).distinctBy { it.name }
+    return (builtInRamps + custom).distinctBy { it.name }.sortedBy { it.name == "Off" }
 }
 
 internal fun savedRamp(options: List<Ramp>, name: String?): Ramp {
@@ -106,4 +107,23 @@ internal fun SpectrumView(
             drawLine(cursor, Offset(x, 0f), Offset(x, size.height), 2f)
         }
     }
+}
+
+internal fun importPalette(source: io.File): String {
+    require(source.name.endsWith(".json", true) && !source.name.endsWith(".example.json", true)) {
+        "Choose a palette ending in .json, excluding .example.json files."
+    }
+    val text = source.readText()
+    val ramp = runCatching { parseRamp(text) }.getOrElse {
+        error("Invalid palette JSON. Check the name, hex colors and weights. Start with weight 0.")
+    }
+    require(palettes().none { it.name.equals(ramp.name, ignoreCase = true) }) {
+        "A palette named “" + ramp.name + "” already exists. Select it or rename the palette in the JSON."
+    }
+    val target = folder.resolve(source.name)
+    require(!target.exists() && folder.listFiles().none { it.name.equals(source.name, ignoreCase = true) }) {
+        "A file named “" + source.name + "” already exists. Rename the new file and try again."
+    }
+    source.copyTo(target, overwrite = false)
+    return ramp.name
 }
