@@ -19,7 +19,7 @@ data class AppPreference(
     val customContentRootPath: String? = null,
     val recording: Recording = Recording(),
     val spectrogramPalette: String? = null,
-    val spectrogramHeight: Float = 1.3f / 2.3f,
+    val spectrogramHeight: Float = DEFAULT_SPECTROGRAM_HEIGHT,
     val titleBarStyle: TitleBarStyle = TitleBarStyle.FileNameWithComment,
     val desiredInputName: String? = null,
     val desiredOutputName: String? = null,
@@ -32,6 +32,12 @@ data class AppPreference(
     val guideAudioVolume: Float = 1.0f,
     val playbackVolume: Float = 1.0f,
 ) : JavaSerializable {
+    companion object {
+        const val DEFAULT_SPECTROGRAM_HEIGHT = 1.3f / 2.3f
+    }
+
+    fun resetSpectrogramDivider(): AppPreference = copy(spectrogramHeight = DEFAULT_SPECTROGRAM_HEIGHT)
+
     enum class Language(private val language: StringLanguage?) : LocalizedText {
         Auto(null),
         English(StringLanguage.English),

@@ -311,6 +311,22 @@ private fun ScreenContent() {
             SpectrumPreference(value.spectrogramPalette) { name ->
                 repository.update { copy(spectrogramPalette = name) }
             }
+            val canReset = value.spectrogramHeight != AppPreference.DEFAULT_SPECTROGRAM_HEIGHT
+            Item(
+                title = string(Strings.PreferenceResetSpectrogramDivider),
+                subItem = {
+                    Icon(
+                        imageVector = Icons.Default.RestartAlt,
+                        contentDescription = null,
+                        tint = MaterialTheme.colors.onSurface.copy(alpha = if (canReset) 0.8f else 0.3f),
+                    )
+                },
+                onClick = if (canReset) {
+                    { repository.update { resetSpectrogramDivider() } }
+                } else {
+                    null
+                },
+            )
             SelectionItem(
                 title = string(Strings.PreferenceTitleBarStyle),
                 value = value.titleBarStyle,

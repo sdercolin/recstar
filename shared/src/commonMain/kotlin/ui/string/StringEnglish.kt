@@ -153,6 +153,7 @@ fun Strings.en(): String =
         PreferenceAudioBackendAuto -> "Auto"
         PreferenceDeviceNameNotFoundTemplate -> "{0} (Not Found)"
         PreferenceGroupView -> "View"
+        PreferenceResetSpectrogramDivider -> "Reset Spectrogram Divider"
         PreferenceSpectrumColors -> "Spectrogram Colors"
         PreferenceTitleBarStyle -> "Title Bar Style"
         PreferenceTitleBarStyleFileName -> "Only File Name"

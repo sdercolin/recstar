@@ -152,6 +152,7 @@ fun Strings.ko(): String =
         PreferenceAudioBackendAuto -> "자동"
         PreferenceDeviceNameNotFoundTemplate -> "{0} (찾지 못함)"
         PreferenceGroupView -> "보기"
+        PreferenceResetSpectrogramDivider -> "스펙트로그램 구분선 초기화"
         PreferenceSpectrumColors -> "스펙트로그램 색상"
         PreferenceTitleBarStyle -> "타이틀 바 스타일"
         PreferenceTitleBarStyleFileName -> "파일 이름만 보기"

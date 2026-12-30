@@ -97,7 +97,7 @@ Logo designed by InochiPM.
 
 ## Recorder spectrogram
 
-Drag the thin handle between the waveform and spectrogram to resize them. Open Settings → View → Spectrogram Colors to choose a palette or turn analysis off. The plot covers 0–10 kHz. The recording and playback views share a timeline.
+Drag the thin handle between the waveform and spectrogram to resize them. Choose Settings → View → Reset Spectrogram Divider to restore the original split without changing your palette. Open Settings → View → Spectrogram Colors to choose a palette or turn analysis off. The plot covers 0–10 kHz. The recording and playback views share a timeline.
 
 On desktop, open Help → Open App Directory. Add custom vLabeler palette JSON files to `spectrogram-palettes`, then reopen the color selector. Give each palette a unique name. Use RGB or ARGB hex values with an initial weight of zero and positive weights for subsequent transitions. For example, save the following as `Ember.json`.
 

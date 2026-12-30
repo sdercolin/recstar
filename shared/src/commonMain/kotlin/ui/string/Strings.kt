@@ -124,6 +124,7 @@ enum class Strings {
     PreferenceDeviceNameNotFoundTemplate,
     PreferenceGroupView,
     PreferenceSpectrumColors,
+    PreferenceResetSpectrogramDivider,
     PreferenceTitleBarStyle,
     PreferenceTitleBarStyleFileName,
     PreferenceTitleBarStyleFileNameWithComment,

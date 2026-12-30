@@ -160,6 +160,7 @@ fun Strings.ru(): String =
         PreferenceAudioBackendAuto -> "Авто"
         PreferenceDeviceNameNotFoundTemplate -> "{0} (Не найдено)"
         PreferenceGroupView -> "Вид"
+        PreferenceResetSpectrogramDivider -> "Сбросить разделитель спектрограммы"
         PreferenceSpectrumColors -> "Цвета спектрограммы"
         PreferenceTitleBarStyle -> "Стиль заголовка"
         PreferenceTitleBarStyleFileName -> "Только название файла"
