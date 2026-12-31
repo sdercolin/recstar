@@ -19,6 +19,7 @@ data class AppPreference(
     val customContentRootPath: String? = null,
     val recording: Recording = Recording(),
     val spectrogramPalette: String? = null,
+    val spectrumOptions: SpectrumOptions = SpectrumOptions(),
     val spectrogramHeight: Float = DEFAULT_SPECTROGRAM_HEIGHT,
     val titleBarStyle: TitleBarStyle = TitleBarStyle.FileNameWithComment,
     val desiredInputName: String? = null,

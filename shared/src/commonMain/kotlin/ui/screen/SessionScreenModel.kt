@@ -283,7 +283,7 @@ class SessionScreenModel(
         errorNotifier,
         { appPreferenceRepository.value.sampleRate.value },
     ).apply {
-        setSpectrumEnabled(appPreferenceRepository.value.spectrogramPalette != "Off")
+        configureSpectrum(appPreferenceRepository.value.spectrogramPalette != "Off", appPreferenceRepository.value.spectrumOptions)
         switch(currentFile)
         recorderListener.waveformPainter = this
     }
@@ -302,8 +302,8 @@ class SessionScreenModel(
 
     init {
         screenModelScope.launch {
-            appPreferenceRepository.flow.map { it.spectrogramPalette != "Off" }.distinctUntilChanged().collect {
-                waveformPainter.setSpectrumEnabled(it)
+            appPreferenceRepository.flow.map { (it.spectrogramPalette != "Off") to it.spectrumOptions }.distinctUntilChanged().collect {
+                waveformPainter.configureSpectrum(it.first, it.second)
             }
         }
         screenModelScope.launch {

@@ -72,17 +72,19 @@ internal fun SpectrumView(
     samples: Int,
     progress: Float?,
     cursor: Color,
+    contrast: Boolean,
 ) {
     if (columns.isEmpty() || samples == 0 || ramp.colors.isEmpty()) return
     val strips = columns.chunked(64).map { block ->
-        remember(block, ramp) {
+        remember(block, ramp, contrast) {
             val height = block.first().size
             val bitmap = ImageBitmap(block.size, height)
             val canvas = androidx.compose.ui.graphics.Canvas(bitmap)
             val paint = Paint().apply { isAntiAlias = false }
             block.forEachIndexed { x, col ->
                 col.forEachIndexed { bin, level ->
-                    paint.color = ramp.colors[level.toInt() and 255]
+                    val c = ramp.colors[level.toInt() and 255]
+                    paint.color = if (contrast && c.alpha < 1f) c.copy(red = c.red*c.alpha, green = c.green*c.alpha, blue = c.blue*c.alpha) else c
                     val y = height - bin - 1f
                     canvas.drawRect(x.toFloat(), y, x + 1f, y + 1f, paint)
                 }

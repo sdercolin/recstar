@@ -97,7 +97,9 @@ Logo designed by InochiPM.
 
 ## Recorder spectrogram
 
-Drag the thin handle between the waveform and spectrogram to resize them. Choose Settings → View → Reset Spectrogram Divider to restore the original split without changing your palette. Open Settings → View → Spectrogram Colors to choose a palette or turn analysis off. The plot covers 0–10 kHz. The recording and playback views share a timeline.
+Drag the thin handle between the waveform and spectrogram to resize them. Choose Settings → View → Reset Spectrogram Divider to restore the original split without changing your palette. Open Settings → View → Spectrogram Colors to choose a palette or turn analysis off. The plot defaults to 0–10 kHz. The recording and playback views share a timeline.
+
+Under Settings → View → Advanced Spectrogram Options, adjust points per pixel, FFT hop and window sizes, window function, mel step, frequency ceiling, intensity range and alpha contrast. Set the mel step to 0 for a linear frequency axis. The frequency ceiling is limited to half the sample rate. Smaller hops and larger windows increase CPU use. Choose Reset defaults and then Apply to restore the analysis settings while keeping the palette and divider position.
 
 On desktop, open Help → Open App Directory. Add custom vLabeler palette JSON files to `spectrogram-palettes`, then reopen the color selector. Give each palette a unique name. Use RGB or ARGB hex values with an initial weight of zero and positive weights for subsequent transitions. For example, save the following as `Ember.json`.
 

@@ -311,6 +311,7 @@ private fun ScreenContent() {
             SpectrumPreference(value.spectrogramPalette) { name ->
                 repository.update { copy(spectrogramPalette = name) }
             }
+            AdvancedOptions(value.spectrumOptions) { next -> repository.update { copy(spectrumOptions = next) } }
             val canReset = value.spectrogramHeight != AppPreference.DEFAULT_SPECTROGRAM_HEIGHT
             Item(
                 title = string(Strings.PreferenceResetSpectrogramDivider),
@@ -533,7 +534,7 @@ private fun SliderItem(
 }
 
 @Composable
-private fun Item(
+internal fun Item(
     title: String,
     info: String? = null,
     isError: Boolean = false,

@@ -28,9 +28,11 @@ class WaveformPainter(
     private var analysis: Job? = null
 
     private var enabled = true
+    private var options = model.SpectrumOptions()
 
-    fun setSpectrumEnabled(value: Boolean) {
-        if (enabled == value) return
+    fun configureSpectrum(value: Boolean, next: model.SpectrumOptions) {
+        if (enabled == value && options == next) return
+        options = next.takeIf { it.valid() } ?: model.SpectrumOptions()
         enabled = value
         resetSpectrum()
         if (value) {
@@ -64,7 +66,7 @@ class WaveformPainter(
             }.onSuccess {
                 _flow.value = getSampledData(it)
                 if (!enabled) return@onSuccess
-                val analyzer = Spectrum(wavReader.lastRate)
+                val analyzer = Spectrum(wavReader.lastRate, options)
                 analysis = coroutineScope.launch {
                     spectrum.value = kotlinx.coroutines.withContext(Dispatchers.Default) { analyzer.update(it) }
                 }
@@ -88,7 +90,7 @@ class WaveformPainter(
     }
 
     private fun analyzeRecording() {
-        val analyzer = Spectrum(recordingRate())
+        val analyzer = Spectrum(recordingRate(), options)
         analysis = coroutineScope.launch {
             recordingFlow.collect { data ->
                 spectrum.value = kotlinx.coroutines.withContext(Dispatchers.Default) { analyzer.update(data) }

@@ -324,7 +324,7 @@ private fun ColumnScope.RecorderWaveform(
             if (split) {
                 SpectrumView(
                     Modifier.fillMaxWidth().weight(fraction), columns, selected,
-                    data.firstOrNull()?.size ?: 0, playingProgress, playerCursorColor,
+                    data.firstOrNull()?.size ?: 0, playingProgress, playerCursorColor, settings.spectrumOptions.contrast,
                 )
             }
         }
