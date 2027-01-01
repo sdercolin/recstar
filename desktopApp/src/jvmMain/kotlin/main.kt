@@ -27,32 +27,7 @@ import ui.model.ScreenOrientation
 import util.Log
 import util.toJavaFile
 
-fun main() {
-    if (System.getProperty("os.name").startsWith("Windows")) {
-        System.setProperty("skiko.rendering.laf.global", "false")
-        System.setProperty("swing.defaultlaf", "com.sun.java.swing.plaf.windows.WindowsLookAndFeel")
-        javax.swing.SwingUtilities.invokeAndWait {
-            runCatching {
-                val ui = javax.swing.UIManager.getSystemLookAndFeelClassName()
-                javax.swing.UIManager.setLookAndFeel(ui)
-                val desktop = java.awt.Toolkit.getDefaultToolkit()
-                val menu = desktop.getDesktopProperty("win.menu.font") as? java.awt.Font
-                    ?: java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12)
-                val font = javax.swing.plaf.FontUIResource(menu.deriveFont(java.awt.Font.PLAIN))
-                for (item in listOf("MenuBar", "Menu", "MenuItem", "CheckBoxMenuItem", "RadioButtonMenuItem")) {
-                    javax.swing.UIManager.put("$item.font", font)
-                }
-                javax.swing.UIManager.put("Button.showMnemonics", desktop.getDesktopProperty("win.menu.keyboardCuesOn") == true)
-                val color = desktop.getDesktopProperty("win.menu.backgroundColor")
-                if (color is java.awt.Color) javax.swing.UIManager.put("MenuBar.background", color)
-            }.onFailure { it.printStackTrace() }
-        }
-    }
-    org.jetbrains.skiko.Library.load()
-    startRecStar()
-}
-
-private fun startRecStar() =
+fun main() =
     application {
         remember {
             ensurePath(Paths.appRoot)

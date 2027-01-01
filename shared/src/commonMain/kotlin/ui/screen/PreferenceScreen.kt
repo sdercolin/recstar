@@ -1,8 +1,5 @@
 package ui.screen
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -14,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.AlertDialog
 import androidx.compose.material.Divider
 import androidx.compose.material.Icon
@@ -39,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -311,7 +311,6 @@ private fun ScreenContent() {
             SpectrumPreference(value.spectrogramPalette) { name ->
                 repository.update { copy(spectrogramPalette = name) }
             }
-            AdvancedOptions(value.spectrumOptions) { next -> repository.update { copy(spectrumOptions = next) } }
             val canReset = value.spectrogramHeight != AppPreference.DEFAULT_SPECTROGRAM_HEIGHT
             Item(
                 title = string(Strings.PreferenceResetSpectrogramDivider),
@@ -534,7 +533,7 @@ private fun SliderItem(
 }
 
 @Composable
-internal fun Item(
+private fun Item(
     title: String,
     info: String? = null,
     isError: Boolean = false,
@@ -587,38 +586,43 @@ internal fun Item(
 }
 
 @Composable
-private fun SpectrumPreference(name: String?, select: (String) -> Unit) {
+private fun SpectrumPreference(
+    name: String?,
+    select: (String) -> Unit,
+) {
     val title = string(Strings.PreferenceSpectrumColors)
     var options by remember { mutableStateOf(palettes()) }
     var open by remember { mutableStateOf(false) }
     val picker = LocalFileInteractor.current
-    var problem by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf<Strings?>(null) }
+    val importTitle = string(Strings.PaletteImport)
+    val off = string(Strings.PaletteOff)
     val current = remember(options, name) { savedRamp(options, name) }
-    Item(title = title, info = current.name, onClick = {
+    Item(title = title, info = if (current.name == "Off") off else current.name, onClick = {
         options = palettes()
         open = true
     })
     if (isDesktop) {
         Item(
-            title = "Import Spectrogram Palette…",
-            info = problem ?: "Choose a JSON file to copy under its original name and apply.",
+            title = importTitle,
+            info = string(problem ?: Strings.PaletteHint),
             isError = problem != null,
             onClick = {
-                picker.pickFile("Import Spectrogram Palette", listOf("json"), onFinish = { file ->
+                picker.pickFile(importTitle, listOf("json"), onFinish = { file ->
                     if (file != null) {
                         runCatching { importPalette(file) }.onSuccess { imported ->
                             options = palettes()
                             select(imported)
                             problem = null
                         }.onFailure {
-                            problem = it.message ?: "Could not import this palette."
+                            problem = (it as? PaletteException)?.reason ?: Strings.PaletteFailure
                         }
                     }
                 })
             },
         )
         Item(
-            title = "Open Spectrogram Palette Folder",
+            title = string(Strings.PaletteFolder),
             onClick = {
                 val directory = Paths.appRoot.resolve("spectrogram-palettes")
                 directory.mkdirs()
@@ -633,16 +637,21 @@ private fun SpectrumPreference(name: String?, select: (String) -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 options.forEach { ramp ->
-                    Column(Modifier.fillMaxWidth().clickable {
-                        problem = null
-                        select(ramp.name)
-                        open = false
-                    }.padding(vertical = 10.dp)) {
-                        Text(if (ramp.name == current.name) "✓  " + ramp.name else ramp.name)
+                    Column(
+                        Modifier.fillMaxWidth().clickable {
+                            problem = null
+                            select(ramp.name)
+                            open = false
+                        }.padding(vertical = 10.dp),
+                    ) {
+                        val label = if (ramp.name == "Off") off else ramp.name
+                        Text(if (ramp.name == current.name) "✓  $label" else label)
                         if (ramp.colors.isNotEmpty()) {
                             Spacer(Modifier.height(5.dp))
-                            Spacer(Modifier.fillMaxWidth().height(10.dp)
-                                .background(Brush.horizontalGradient(ramp.colors)))
+                            Spacer(
+                                Modifier.fillMaxWidth().height(10.dp)
+                                    .background(Brush.horizontalGradient(ramp.colors)),
+                            )
                         }
                     }
                 }

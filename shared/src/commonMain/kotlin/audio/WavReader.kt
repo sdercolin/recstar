@@ -12,13 +12,15 @@ import util.Log
 
 @Suppress("UNUSED_VARIABLE")
 class WavReader {
-    var lastRate = 44100
-        private set
+    data class Sample(val frames: WavData, val rate: Int)
+
     /**
      * Reads the given [file] and returns the audio data as [WavData] (value in float -1~1). If the file has multiple
      * channels, the data will be merged into a single channel.
      */
-    fun read(file: File): WavData {
+    fun read(file: File): WavData = readSample(file).frames
+
+    fun readSample(file: File): Sample {
         val source = file.source()
         val chunkId = source.readString(4)
         val chunkSize = source.readIntLe()
@@ -43,7 +45,6 @@ class WavReader {
         val numChannels = source.readShortLe()
         readSize += 2
         val sampleRate = source.readIntLe()
-        lastRate = sampleRate
         readSize += 4
         val byteRate = source.readIntLe()
         readSize += 4
@@ -127,7 +128,7 @@ class WavReader {
         }
 
         source.close()
-        return data.toTypedArray()
+        return Sample(data.toTypedArray(), sampleRate)
     }
 
     private fun readPcmSample(

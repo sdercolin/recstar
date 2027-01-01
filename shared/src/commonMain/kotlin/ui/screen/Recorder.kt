@@ -2,17 +2,11 @@ package ui.screen
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -26,9 +20,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ContentAlpha
 import androidx.compose.material.Divider
 import androidx.compose.material.Icon
@@ -61,7 +57,10 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -77,8 +76,10 @@ import ui.model.ScreenOrientation
 import ui.string.*
 import ui.style.LocalThemeIsDarkMode
 import util.alpha
+import util.isAndroid
 import util.isMobile
 import util.runIf
+import kotlin.math.roundToInt
 
 @Composable
 fun Recorder(
@@ -91,6 +92,10 @@ fun Recorder(
         MaterialTheme.colors.surface
     } else {
         MaterialTheme.colors.background
+    }
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(model, focused) {
+        if (focused) model.refreshSpectrumRamp()
     }
     LaunchRecordingKeyPress(model)
     LaunchSwitchSentenceKeyPress(model)
@@ -114,6 +119,7 @@ fun Recorder(
                 isRecording = model.isRecording,
                 flow = model.waveformFlow,
                 spectrum = model.spectrumFlow,
+                selected = model.spectrumRamp,
                 playingProgress = model.playingProgress,
                 isInteractionSuspended = model.isBusy,
                 onTogglePlaying = model::togglePlaying,
@@ -245,6 +251,7 @@ private fun ColumnScope.RecorderWaveform(
     isRecording: Boolean,
     flow: Flow<Array<Array<FloatArray>>>,
     spectrum: Flow<List<ByteArray>>,
+    selected: Ramp,
     playingProgress: Float?,
     isInteractionSuspended: Boolean,
     onTogglePlaying: () -> Unit,
@@ -256,9 +263,6 @@ private fun ColumnScope.RecorderWaveform(
     Box(modifier = Modifier.weight(1f).fillMaxWidth().background(color = paperColor)) {
         val preferences = LocalAppPreferenceRepository.current
         val settings by preferences.flow.collectAsState()
-        val selected = remember(settings.spectrogramPalette) {
-            savedRamp(palettes(), settings.spectrogramPalette)
-        }
         var fraction by remember(settings.spectrogramHeight) {
             mutableStateOf(settings.spectrogramHeight.coerceIn(.1f, .9f))
         }
@@ -279,7 +283,7 @@ private fun ColumnScope.RecorderWaveform(
         if (hasFile && !isRecording) {
             Box(Modifier.fillMaxSize().clickable(enabled = !isInteractionSuspended, onClick = onTogglePlaying))
         }
-        val split = selected.colors.isNotEmpty() && columns.isNotEmpty() && !data.firstOrNull().isNullOrEmpty()
+        val split = selected.enabled && columns.isNotEmpty() && !data.firstOrNull().isNullOrEmpty()
         Column(modifier = Modifier.fillMaxSize().onSizeChanged { graphHeight = it.height }) {
             for (channelIndex in data.indices) {
                 Canvas(modifier = Modifier.fillMaxWidth().weight(if (split) (1f - fraction) / data.size else 1f)) {
@@ -323,8 +327,12 @@ private fun ColumnScope.RecorderWaveform(
             }
             if (split) {
                 SpectrumView(
-                    Modifier.fillMaxWidth().weight(fraction), columns, selected,
-                    data.firstOrNull()?.size ?: 0, playingProgress, playerCursorColor, settings.spectrumOptions.contrast,
+                    Modifier.fillMaxWidth().weight(fraction),
+                    columns,
+                    selected,
+                    data.firstOrNull()?.size ?: 0,
+                    playingProgress,
+                    playerCursorColor,
                 )
             }
         }
@@ -345,7 +353,12 @@ private fun ColumnScope.RecorderWaveform(
                 contentAlignment = Alignment.Center,
             ) {
                 Divider(color = MaterialTheme.colors.onSurface.copy(alpha = .35f), thickness = 1.dp)
-                Spacer(Modifier.size(44.dp, 4.dp).background(MaterialTheme.colors.primary, RoundedCornerShape(2.dp)))
+                val handleWidth = if (isAndroid) 28.dp else 44.dp
+                val handleHeight = if (isAndroid) 3.dp else 4.dp
+                Spacer(
+                    Modifier.size(handleWidth, handleHeight)
+                        .background(MaterialTheme.colors.primary, RoundedCornerShape(2.dp)),
+                )
             }
         }
         val iconTint = if (isDarkMode) {
@@ -372,28 +385,22 @@ private fun ColumnScope.RecorderWaveform(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(6.dp)
-                .widthIn(max = 220.dp)
-                .background(Color(0xD9181820), RoundedCornerShape(5.dp))
                 .clickable(enabled = isRecording.not()) { onClickGuideAudioName() }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(if (isMobile) 12.dp else 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = guideAudioName ?: string(Strings.SessionScreenNoGuideAudio),
                 style = MaterialTheme.typography.caption,
                 fontSize = if (isMobile) 10.sp else MaterialTheme.typography.caption.fontSize,
-                modifier = Modifier.weight(1f, fill = false),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = Color.White,
+                color = iconTint,
             )
             Spacer(modifier = Modifier.width(if (isMobile) 4.dp else 8.dp))
             Icon(
-                modifier = Modifier.size(17.dp),
+                modifier = Modifier.size(iconSize),
                 imageVector = Icons.Default.MusicNote,
                 contentDescription = string(Strings.SessionScreenActionConfigureGuideAudio),
-                tint = Color(0xFFFFC65C),
+                tint = iconTint,
             )
         }
     }

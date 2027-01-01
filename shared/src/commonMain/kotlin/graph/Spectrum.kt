@@ -1,43 +1,15 @@
 package graph
 
 import audio.WavData
-import model.*
-import kotlin.math.*
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlin.math.*
 
 // RecStar emits cumulative buffers. Revisit only the unfinished right edge.
-internal class Spectrum(private val rate: Int, private val opts: SpectrumOptions = SpectrumOptions()) {
-    init { require(opts.valid() && rate > 0) }
-    private val scale = if (rate > 48000) 2 else 1
-    private val lengthSamples = opts.size * scale
-    private val n = generateSequence(128) { it * 2 }.first { it >= lengthSamples }
-    private val hop = (opts.hop * rate / 44100.0).roundToInt().coerceAtLeast(1)
-    private val window = DoubleArray(lengthSamples) { i ->
-        val t = 2 * PI * i / lengthSamples
-        val center = (lengthSamples - 1) / 2.0
-        when (opts.shape) {
-            WindowShape.Hanning -> .5 - .5 * cos(t)
-            WindowShape.Hamming -> .54 - .46 * cos(t)
-            WindowShape.Rectangular -> 1.0
-            WindowShape.Blackman -> .42 - .5 * cos(t) + .08 * cos(2*t)
-            WindowShape.BlackmanHarris -> .35875 - .48829*cos(t) + .14128*cos(2*t) - .01168*cos(3*t)
-            WindowShape.Triangular -> 1 - abs(i-center) / ((lengthSamples+1)/2.0)
-            WindowShape.Bartlett -> 1 - abs(i-center) / center
-        }
-    }
-    private val gain = 4.0 / window.sum().let { it * it }
-    private val top = min(rate/2, opts.limit)
-    private val bins = ceil(top.toDouble()*n/rate).toInt()+1
-    private val levels = DoubleArray(bins)
-    private val positions = if (opts.mel == 0) {
-        DoubleArray(top*n/rate+1) { it.toDouble() }
-    } else {
-        val end = 2595*log10(1+top/700.0)
-        DoubleArray(ceil(end/opts.mel).toInt()+1) {
-            (700*(10.0.pow(min(end,it*opts.mel.toDouble())/2595)-1)*n/rate).coerceIn(0.0,bins-1.0)
-        }
-    }
+internal class Spectrum(private val rate: Int) {
+    private val n = if (rate > 48000) 2048 else 1024
+    private val hop = rate / 100
+    private val window = DoubleArray(n) { .5 - .5 * cos(2 * PI * it / n) }
     private val re = DoubleArray(n)
     private val im = DoubleArray(n)
     private val complete = mutableListOf<ByteArray>()
@@ -48,37 +20,22 @@ internal class Spectrum(private val rate: Int, private val opts: SpectrumOptions
         length = data.size
         if (data.isEmpty() || data.first().isEmpty()) return emptyList()
         val context = currentCoroutineContext()
-        val stride = hop * opts.points
-        while (complete.size * stride + stride - hop + hop / 2 + lengthSamples / 2 <= length) {
+        while (complete.size * hop + hop / 2 + n / 2 <= length) {
             context.ensureActive()
-            complete.add(group(data, complete.size * opts.points, opts.points))
+            complete.add(column(data, complete.size))
         }
         val result = complete.toMutableList()
-        while (result.size * stride < length) {
-            context.ensureActive()
-            val remaining = length - result.size * stride
-            result.add(group(data, result.size * opts.points, min(opts.points, (remaining - 1) / hop + 1)))
-        }
+        while (result.size * hop < length) result.add(column(data, result.size))
         return result
     }
 
-    private fun group(data: WavData, start: Int, count: Int): ByteArray {
-        levels.fill(0.0)
-        repeat(count) { column(data, start + it) }
-        return ByteArray(positions.size) {
-            val pos = positions[it]
-            val left = pos.toInt()
-            val right = min(left+1, levels.lastIndex)
-            val value = levels[left] + (levels[right]-levels[left])*(pos-left)
-            (255*value/count).roundToInt().coerceIn(0,255).toByte()
-        }
-    }
-
-    private fun column(data: WavData, index: Int) {
-        val start = index * hop + hop / 2 - lengthSamples / 2
+    private fun column(
+        data: WavData,
+        index: Int,
+    ): ByteArray {
+        val start = index * hop + hop / 2 - n / 2
         im.fill(0.0)
-        if (lengthSamples < n) re.fill(0.0, lengthSamples)
-        for (i in window.indices) {
+        for (i in re.indices) {
             val frame = data.getOrNull(start + i)
             re[i] = if (frame == null || frame.isEmpty()) 0.0 else frame.average() * window[i]
         }
@@ -118,9 +75,9 @@ internal class Spectrum(private val rate: Int, private val opts: SpectrumOptions
             }
             step *= 2
         }
-        for (k in levels.indices) {
-            val db = 10 * log10(1e-16 + (re[k]*re[k]+im[k]*im[k])*gain)
-            levels[k] += ((db-opts.low)/(opts.high-opts.low)).coerceIn(0.0,1.0)
+        return ByteArray(n * 10000 / rate + 1) { k ->
+            val db = 10 * log10(1e-12 + (re[k] * re[k] + im[k] * im[k]) * 16 / n / n)
+            ((db + 85) * 3).toInt().coerceIn(0, 255).toByte()
         }
     }
 }

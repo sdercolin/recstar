@@ -173,7 +173,7 @@ class SessionScreenModel(
                 if (reclistHasComment) {
                     comments?.get(currentSentence.text) ?: string(Strings.SessionScreenCommentEmpty)
                 } else {
-                    // If the reclist is not configured with comments, show the file name regardless of the title bar style.
+                    // Always show the file name for reclists without comments.
                     currentSentence.text
                 }
             }
@@ -277,13 +277,22 @@ class SessionScreenModel(
         errorNotifier,
         appPreferenceRepository,
     ).get()
+    internal var spectrumRamp by mutableStateOf(resolveRamp(appPreferenceRepository.value.spectrogramPalette))
+        private set
+
+    internal fun refreshSpectrumRamp() {
+        val ramp = resolveRamp(appPreferenceRepository.value.spectrogramPalette)
+        waveformPainter.setSpectrumEnabled(ramp.enabled)
+        spectrumRamp = ramp
+    }
+
     private val waveformPainter = WaveformPainter(
         recorder.waveDataFlow,
         screenModelScope,
         errorNotifier,
         { appPreferenceRepository.value.sampleRate.value },
     ).apply {
-        configureSpectrum(appPreferenceRepository.value.spectrogramPalette != "Off", appPreferenceRepository.value.spectrumOptions)
+        setSpectrumEnabled(spectrumRamp.enabled)
         switch(currentFile)
         recorderListener.waveformPainter = this
     }
@@ -302,9 +311,10 @@ class SessionScreenModel(
 
     init {
         screenModelScope.launch {
-            appPreferenceRepository.flow.map { (it.spectrogramPalette != "Off") to it.spectrumOptions }.distinctUntilChanged().collect {
-                waveformPainter.configureSpectrum(it.first, it.second)
-            }
+            appPreferenceRepository.flow
+                .map { it.spectrogramPalette }
+                .distinctUntilChanged()
+                .collect { refreshSpectrumRamp() }
         }
         screenModelScope.launch {
             appPreferenceRepository.flow.map { it.guideAudioVolume }.distinctUntilChanged().collect {
