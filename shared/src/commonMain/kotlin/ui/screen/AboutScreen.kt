@@ -23,6 +23,8 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.painterResource
+import recstar.shared.generated.resources.Res
+import recstar.shared.generated.resources.banner
 import ui.common.LocalToastController
 import ui.common.ScrollableColumn
 import ui.common.show
@@ -66,7 +68,7 @@ object AboutScreen : Screen {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Image(
-                    painterResource("img/banner.png"),
+                    painterResource(Res.drawable.banner),
                     null,
                     modifier = Modifier.fillMaxWidth(),
                     contentScale = ContentScale.FillWidth,

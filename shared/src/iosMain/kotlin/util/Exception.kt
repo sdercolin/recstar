@@ -13,7 +13,6 @@ import kotlinx.cinterop.value
 import platform.Foundation.NSError
 import kotlin.concurrent.AtomicReference
 import kotlin.experimental.ExperimentalNativeApi
-import kotlin.native.concurrent.freeze
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 inline fun <T> withNSError(block: (CPointer<ObjCObjectVar<NSError?>>) -> T): T {
@@ -37,7 +36,7 @@ inline fun <T> withNSErrorCatching(block: (CPointer<ObjCObjectVar<NSError?>>) ->
         withNSError(block)
     }
 
-@OptIn(FreezingIsDeprecated::class, ExperimentalNativeApi::class)
+@OptIn(ExperimentalNativeApi::class)
 actual fun setupUncaughtExceptionHandler(onException: (Throwable) -> Unit) {
     val prevHook = AtomicReference<ReportUnhandledExceptionHook?>(null)
     val wrappedHook: ReportUnhandledExceptionHook = {
@@ -45,5 +44,5 @@ actual fun setupUncaughtExceptionHandler(onException: (Throwable) -> Unit) {
         prevHook.value?.invoke(it)
         terminateWithUnhandledException(it)
     }
-    prevHook.value = setUnhandledExceptionHook(wrappedHook.freeze())
+    prevHook.value = setUnhandledExceptionHook(wrappedHook)
 }
