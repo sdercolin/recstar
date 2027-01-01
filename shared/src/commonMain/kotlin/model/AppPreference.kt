@@ -26,6 +26,7 @@ data class AppPreference(
     val bitDepth: BitDepthOption = BitDepthOption.BitDepth16,
     val audioEngine: AudioEngine = AudioEngine.JavaSound,
     val audioBackend: AudioBackend = AudioBackend.Auto,
+    val inputChannel: InputChannel = InputChannel.Mix,
     val alwaysConfirmTextEncoding: Boolean = false,
     val guideAudioVolume: Float = 1.0f,
     val playbackVolume: Float = 1.0f,
@@ -127,6 +128,18 @@ data class AppPreference(
     enum class AudioEngine(override val textKey: Strings) : LocalizedText {
         JavaSound(Strings.PreferenceAudioEngineJavaSound),
         Miniaudio(Strings.PreferenceAudioEngineMiniaudio),
+    }
+
+    enum class InputChannel(val index: Int?) : LocalizedText {
+        Mix(null),
+        First(0),
+        Second(1),
+        ;
+
+        override val textKey: Strings get() = Strings.PreferenceInputChannelMix
+
+        @Composable
+        override fun getText(): String = index?.let { "${it + 1}" } ?: string(textKey)
     }
 
     enum class AudioBackend(private val displayName: String?) : LocalizedText {

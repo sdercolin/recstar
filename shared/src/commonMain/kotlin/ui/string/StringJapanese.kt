@@ -141,6 +141,8 @@ fun Strings.ja(): String? =
         PreferenceAudioEngineMiniaudio -> "miniaudio（ベータ版）"
         PreferenceAudioBackend -> "オーディオバックエンド"
         PreferenceAudioBackendAuto -> "自動"
+        PreferenceInputChannel -> "入力チャンネル"
+        PreferenceInputChannelMix -> "ミックス"
         PreferenceDeviceNameNotFoundTemplate -> "{0}（不明）"
         PreferenceGroupView -> "表示"
         PreferenceTitleBarStyle -> "タイトルバーのスタイル"

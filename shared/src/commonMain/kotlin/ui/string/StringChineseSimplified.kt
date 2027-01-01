@@ -131,6 +131,8 @@ fun Strings.zhHans(): String? =
         PreferenceAudioEngineMiniaudio -> "miniaudio（测试版）"
         PreferenceAudioBackend -> "音频后端"
         PreferenceAudioBackendAuto -> "自动"
+        PreferenceInputChannel -> "输入声道"
+        PreferenceInputChannelMix -> "混合"
         PreferenceDeviceNameNotFoundTemplate -> "{0}（未知）"
         PreferenceGroupView -> "视图"
         PreferenceTitleBarStyle -> "标题栏样式"

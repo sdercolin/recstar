@@ -158,6 +158,8 @@ fun Strings.ru(): String =
         PreferenceAudioEngineMiniaudio -> "miniaudio (бета)"
         PreferenceAudioBackend -> "Аудио-бэкенд"
         PreferenceAudioBackendAuto -> "Авто"
+        PreferenceInputChannel -> "Входной канал"
+        PreferenceInputChannelMix -> "Смешать"
         PreferenceDeviceNameNotFoundTemplate -> "{0} (Не найдено)"
         PreferenceGroupView -> "Вид"
         PreferenceTitleBarStyle -> "Стиль заголовка"

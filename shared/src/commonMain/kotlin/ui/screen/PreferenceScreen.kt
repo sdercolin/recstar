@@ -224,6 +224,14 @@ private fun ScreenContent() {
                     options = audioBackends,
                 )
             }
+            if (isDesktop && value.audioEngine == AppPreference.AudioEngine.Miniaudio) {
+                SelectionItem(
+                    title = string(Strings.PreferenceInputChannel),
+                    value = value.inputChannel,
+                    onValueChanged = { repository.update { copy(inputChannel = it) } },
+                    options = AppPreference.InputChannel.entries.toList(),
+                )
+            }
             if (enableDeviceSettings) {
                 val allInputDeviceInfo = produceState<AudioDeviceInfoList?>(
                     null,
