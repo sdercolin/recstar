@@ -9,15 +9,15 @@ import ui.screen.savedRamp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class SpectrogramPaletteTest {
     @Test
     fun defaultsOff() {
-        assertEquals("Off", Json.decodeFromString(AppPreference.serializer(), "{}").spectrogramPalette)
-        assertEquals("Off", savedRamp(builtInRamps, null).name)
-        assertEquals("Viridis", savedRamp(builtInRamps, "Viridis").name)
+        assertNull(Json.decodeFromString(AppPreference.serializer(), "{}").spectrogramPalette)
+        assertNull(savedRamp(builtInRamps, null))
+        assertEquals("Viridis", savedRamp(builtInRamps, "Viridis")?.name)
     }
 
     @Test
@@ -30,18 +30,14 @@ class SpectrogramPaletteTest {
             loads++
             if (loads == 1) builtInRamps + custom else builtInRamps
         }
-        assertFalse(catalog.resolve(null).enabled)
-        assertTrue(catalog.resolve("Viridis").enabled)
+        assertNull(catalog.resolve(null))
+        assertNotNull(catalog.resolve("Viridis"))
         assertEquals(0, loads)
-        repeat(5) { assertTrue(catalog.resolve(custom.name).enabled) }
+        repeat(5) { assertNotNull(catalog.resolve(custom.name)) }
         assertEquals(1, loads)
         catalog.refresh()
-        val removed = catalog.resolve(custom.name)
+        assertNull(catalog.resolve(custom.name))
         assertEquals(2, loads)
-        assertEquals("Off", removed.name)
-        assertFalse(removed.enabled)
-        assertFalse(savedRamp(builtInRamps, null).enabled)
-        assertTrue(savedRamp(builtInRamps, "Viridis").enabled)
     }
 
     @Test

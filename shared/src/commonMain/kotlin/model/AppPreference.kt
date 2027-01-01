@@ -8,8 +8,6 @@ import kotlinx.serialization.Serializable
 import ui.string.*
 import util.isDesktop
 
-internal const val SPECTROGRAM_OFF = "Off"
-
 private typealias StringLanguage = Language
 
 @Immutable
@@ -20,7 +18,7 @@ data class AppPreference(
     val orientation: ScreenOrientation = ScreenOrientation.Auto,
     val customContentRootPath: String? = null,
     val recording: Recording = Recording(),
-    val spectrogramPalette: String? = SPECTROGRAM_OFF,
+    val spectrogramPalette: String? = null,
     val spectrogramHeight: Float = DEFAULT_SPECTROGRAM_HEIGHT,
     val titleBarStyle: TitleBarStyle = TitleBarStyle.FileNameWithComment,
     val desiredInputName: String? = null,

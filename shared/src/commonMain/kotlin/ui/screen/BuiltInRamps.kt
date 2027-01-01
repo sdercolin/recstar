@@ -1,7 +1,6 @@
 package ui.screen
 
 import androidx.compose.ui.graphics.Color
-import model.SPECTROGRAM_OFF
 
 // Palette data adapted from vLabeler, Apache 2.0.
 internal val builtInRamps by lazy {
@@ -83,7 +82,6 @@ internal val builtInRamps by lazy {
                 "D8E219DAE319DDE318DFE318E2E418E5E419E7E419EAE51AECE51BEFE51CF1E51DF4E61EF6E620F8E621FBE723FDE725",
         ),
         Ramp("Grayscale", List(256) { Color(it, it, it) }),
-        Ramp(SPECTROGRAM_OFF, emptyList()),
     )
 }
 

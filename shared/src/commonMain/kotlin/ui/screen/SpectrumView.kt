@@ -11,18 +11,15 @@ import io.Paths
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
-import model.SPECTROGRAM_OFF
 import ui.string.Strings
 
-internal class Ramp(val name: String, val colors: List<Color>) {
-    val enabled: Boolean get() = colors.isNotEmpty()
-}
+internal class Ramp(val name: String, val colors: List<Color>)
 
 internal fun parseRamp(text: String): Ramp {
     val json = Json.parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject
     require(json.getValue("name").jsonPrimitive.isString)
     val name = json.getValue("name").jsonPrimitive.content.trim()
-    require(name.isNotEmpty() && name != SPECTROGRAM_OFF)
+    require(name.isNotEmpty())
     val items = json.getValue("items").jsonArray
     require(items.size in 2..65536)
     var sum = 0.0
@@ -67,15 +64,13 @@ internal fun palettes(): List<Ramp> {
             it.isFile && it.name.endsWith(".json", true)
         }.sortedBy { it.name }.mapNotNull { runCatching { parseRamp(it.readText()) }.getOrNull() }
     }.getOrDefault(emptyList())
-    return (builtInRamps + custom).distinctBy { it.name }.sortedBy { it.name == SPECTROGRAM_OFF }
+    return (builtInRamps + custom).distinctBy { it.name }
 }
 
 internal fun savedRamp(
     options: List<Ramp>,
     name: String?,
-): Ramp {
-    return options.find { it.name == name } ?: builtInRamps.first { it.name == SPECTROGRAM_OFF }
-}
+): Ramp? = options.find { it.name == name }
 
 internal class SpectrogramPalettes(private val load: () -> List<Ramp>) {
     private val cached = MutableStateFlow<List<Ramp>?>(null)
@@ -85,7 +80,7 @@ internal class SpectrogramPalettes(private val load: () -> List<Ramp>) {
         cached.value = load()
     }
 
-    fun resolve(name: String?): Ramp {
+    fun resolve(name: String?): Ramp? {
         if (cached.value == null && name != null && builtInRamps.none { it.name == name }) {
             refresh()
         }
@@ -110,7 +105,7 @@ internal fun SpectrumView(
     progress: Float?,
     cursor: Color,
 ) {
-    if (columns.isEmpty() || samples == 0 || ramp.colors.isEmpty()) return
+    if (columns.isEmpty() || samples == 0) return
     val strips = columns.chunked(64).map { block ->
         remember(block, ramp) {
             val height = block.first().size
