@@ -5,10 +5,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import io.LocalFileInteractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import model.Action
 import repository.LocalAppActionStore
@@ -39,9 +41,11 @@ fun AppUpdater() {
         ErrorNotifier(alertDialogController, context, fileInteractor, onFatalError = {})
     }
     val repository = remember { UpdateRepository() }
+    val scope = rememberCoroutineScope()
     var update by remember { mutableStateOf<Update?>(null) }
+    var isChecking by remember { mutableStateOf(false) }
 
-    suspend fun checkUpdates(isAuto: Boolean) {
+    suspend fun fetchAndShow(isAuto: Boolean) {
         withContext(Dispatchers.IO) { repository.fetchUpdate() }
             .onSuccess {
                 if (it == null) {
@@ -58,6 +62,18 @@ fun AppUpdater() {
             .onFailure {
                 if (!isAuto) toastController.show(stringStatic(Strings.CheckForUpdatesFailure))
             }
+    }
+
+    fun checkUpdates(isAuto: Boolean) {
+        if (isChecking || Update.currentAssetSuffix == null) return
+        isChecking = true
+        scope.launch {
+            try {
+                fetchAndShow(isAuto)
+            } finally {
+                isChecking = false
+            }
+        }
     }
 
     LaunchedEffect(Unit) {

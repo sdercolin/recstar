@@ -40,6 +40,7 @@ import ui.common.OpenFileDialog
 import ui.common.OpenFileDialogRequest
 import ui.string.*
 import ui.style.AppTheme
+import util.Log
 import util.appVersion
 import java.awt.Desktop
 import java.net.URI
@@ -144,7 +145,7 @@ private fun ColumnScope.SummaryBox(state: UpdaterDialogState) {
                 style = MaterialTheme.typography.caption,
                 onClick = { offset ->
                     text.getStringAnnotations(tag = tag, start = offset, end = offset).firstOrNull()?.let {
-                        Desktop.getDesktop().browse(URI(it.item))
+                        runCatching { Desktop.getDesktop().browse(URI(it.item)) }.onFailure(Log::e)
                     }
                 },
             )

@@ -101,11 +101,14 @@ class UpdaterDialogState(
                 .onFailure {
                     downloadFile.delete()
                     if (it !is CancellationException) {
+                        isDownloading = false
+                        downloadJob = null
+                        progress = 0f
                         onError(it)
                     }
                     return@launch
                 }
-            Desktop.getDesktop().open(downloadDirectory)
+            runCatching { Desktop.getDesktop().open(downloadDirectory) }.onFailure(onError)
             finish()
         }
     }
@@ -120,8 +123,9 @@ class UpdaterDialogState(
     ) {
         isShowingChoosingDownloadPositionDialog = false
         if (parent == null || name == null) return
-        val file = File(parent, name)
-        if (file.isDirectory) {
+        // The AWT dialog used on Linux can only pick files, so fall back to the picked file's folder.
+        val file = File(parent, name).let { if (it.isDirectory) it else it.parentFile }
+        if (file != null && file.isDirectory) {
             downloadDirectory = file
             appRecordRepository.update { copy(updateDownloadDirectory = file.absolutePath) }
         }

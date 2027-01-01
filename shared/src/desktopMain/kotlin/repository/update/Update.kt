@@ -100,10 +100,14 @@ data class Update(
                 .filterNot { it.second.draft || (it.second.prerelease && !includePrerelease) }
                 .sortedBy { it.first }
 
-            val latest = newReleases.lastOrNull() ?: return null
-            val asset = latest.second.assets.find { it.name.endsWith(assetSuffix) } ?: return null
+            val latestIndex = newReleases.indexOfLast { (_, release) ->
+                release.assets.any { it.name.endsWith(assetSuffix) }
+            }
+            if (latestIndex < 0) return null
+            val latest = newReleases[latestIndex]
+            val asset = latest.second.assets.first { it.name.endsWith(assetSuffix) }
 
-            val diff = newReleases.reversed().map { (version, release) ->
+            val diff = newReleases.take(latestIndex + 1).reversed().map { (version, release) ->
                 Summary(version, release.htmlUrl, parseLocalDate(release.publishedAt))
             }
             return Update(

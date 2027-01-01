@@ -10,16 +10,15 @@ class UpdateTest {
         tag: String,
         prerelease: Boolean = false,
         draft: Boolean = false,
+        platforms: List<String> = listOf("win64.zip"),
     ) = Release(
         htmlUrl = "https://github.com/sdercolin/recstar/releases/tag/$tag",
         tagName = tag,
         publishedAt = "2027-01-01T12:00:00Z",
         prerelease = prerelease,
         draft = draft,
-        assets = listOf(
-            Asset("https://example.com/recstar-$tag-win64.zip", "recstar-$tag-win64.zip"),
+        assets = platforms.map { Asset("https://example.com/recstar-$tag-$it", "recstar-$tag-$it") } +
             Asset("https://example.com/recstar-$tag.apk", "recstar-$tag.apk"),
-        ),
     )
 
     @Test
@@ -42,6 +41,18 @@ class UpdateTest {
         assertEquals("1.3.0", update.version.toString())
         assertEquals("recstar-1.3.0-win64.zip", update.fileName)
         assertEquals(listOf("1.3.0"), update.diff.map { it.version.toString() })
+    }
+
+    @Test
+    fun fallsBackToNewestReleaseWithMatchingAsset() {
+        val releases = listOf(
+            release("1.2.0", platforms = listOf("win64.zip", "mac-arm64.dmg")),
+            release("1.2.1", platforms = listOf("win64.zip", "mac-arm64.dmg")),
+            release("1.3.0"),
+        )
+        val update = Update.from(releases, Version.from("1.2.0")!!, "-mac-arm64.dmg", includePrerelease = false)!!
+        assertEquals("1.2.1", update.version.toString())
+        assertEquals(listOf("1.2.1"), update.diff.map { it.version.toString() })
     }
 
     @Test
