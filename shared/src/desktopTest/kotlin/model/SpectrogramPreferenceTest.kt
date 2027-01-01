@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 class SpectrogramPreferenceTest {
     @Test
     fun resetRestoresOnlyTheDivider() {
-        for (palette in listOf("Off", "Viridis", "Custom")) {
+        for (palette in listOf(null, "Viridis", "Custom")) {
             val original = AppPreference(spectrogramPalette = palette, guideAudioVolume = 0.4f)
             for (height in listOf(0.1f, 0.5f, 0.9f)) {
                 val reset = original.copy(spectrogramHeight = height).resetSpectrogramDivider()

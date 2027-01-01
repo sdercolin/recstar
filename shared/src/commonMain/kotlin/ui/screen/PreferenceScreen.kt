@@ -58,7 +58,6 @@ import const.APP_NAME
 import io.LocalFileInteractor
 import io.Paths
 import model.AppPreference
-import model.SPECTROGRAM_OFF
 import repository.LocalAppPreferenceRepository
 import repository.LocalGuideAudioRepository
 import repository.LocalReclistRepository
@@ -599,7 +598,7 @@ private fun Item(
 @Composable
 private fun SpectrumPreference(
     name: String?,
-    select: (String) -> Unit,
+    select: (String?) -> Unit,
 ) {
     val title = string(Strings.PreferenceSpectrumColors)
     val cached by spectrogramPalettes.options.collectAsState()
@@ -613,7 +612,7 @@ private fun SpectrumPreference(
     val importTitle = string(Strings.PreferenceSpectrogramPaletteImport)
     val off = string(Strings.PreferenceSpectrogramPaletteOff)
     val current = remember(options, name) { savedRamp(options, name) }
-    Item(title = title, info = if (current.name == SPECTROGRAM_OFF) off else current.name, onClick = {
+    Item(title = title, info = current?.name ?: off, onClick = {
         spectrogramPalettes.refresh()
         open = true
     })
@@ -660,17 +659,17 @@ private fun SpectrumPreference(
         title = { Text(title, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                options.forEach { ramp ->
+                (options + null).forEach { ramp ->
                     Column(
                         Modifier.fillMaxWidth().clickable {
                             problem = null
-                            select(ramp.name)
+                            select(ramp?.name)
                             open = false
                         }.padding(vertical = 10.dp),
                     ) {
-                        val label = if (ramp.name == SPECTROGRAM_OFF) off else ramp.name
-                        Text(if (ramp.name == current.name) "✓  $label" else label)
-                        if (ramp.colors.isNotEmpty()) {
+                        val label = ramp?.name ?: off
+                        Text(if (ramp == current) "✓  $label" else label)
+                        if (ramp != null) {
                             Spacer(Modifier.height(5.dp))
                             Spacer(
                                 Modifier.fillMaxWidth().height(10.dp)

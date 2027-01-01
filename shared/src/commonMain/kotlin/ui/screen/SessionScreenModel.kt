@@ -289,7 +289,7 @@ class SessionScreenModel(
         errorNotifier,
         { appPreferenceRepository.value.sampleRate.value },
     ).apply {
-        setSpectrumEnabled(spectrumRamp.enabled)
+        setSpectrumEnabled(spectrumRamp != null)
         switch(currentFile)
         recorderListener.waveformPainter = this
     }
@@ -314,7 +314,7 @@ class SessionScreenModel(
                 .combine(spectrogramPalettes.options) { name, _ -> spectrogramPalettes.resolve(name) }
                 .distinctUntilChanged()
                 .collect { ramp ->
-                    waveformPainter.setSpectrumEnabled(ramp.enabled)
+                    waveformPainter.setSpectrumEnabled(ramp != null)
                     spectrumRamp = ramp
                 }
         }

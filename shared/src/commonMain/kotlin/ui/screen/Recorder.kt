@@ -246,7 +246,7 @@ private fun ColumnScope.RecorderWaveform(
     isRecording: Boolean,
     flow: Flow<Array<Array<FloatArray>>>,
     spectrum: Flow<List<ByteArray>>,
-    selected: Ramp,
+    selected: Ramp?,
     playingProgress: Float?,
     isInteractionSuspended: Boolean,
     onTogglePlaying: () -> Unit,
@@ -278,7 +278,8 @@ private fun ColumnScope.RecorderWaveform(
         if (hasFile && !isRecording) {
             Box(Modifier.fillMaxSize().clickable(enabled = !isInteractionSuspended, onClick = onTogglePlaying))
         }
-        val split = selected.enabled && columns.isNotEmpty() && !data.firstOrNull().isNullOrEmpty()
+        val ramp = selected?.takeIf { columns.isNotEmpty() && !data.firstOrNull().isNullOrEmpty() }
+        val split = ramp != null
         Column(modifier = Modifier.fillMaxSize().onSizeChanged { graphHeight = it.height }) {
             for (channelIndex in data.indices) {
                 Canvas(modifier = Modifier.fillMaxWidth().weight(if (split) (1f - fraction) / data.size else 1f)) {
@@ -320,11 +321,11 @@ private fun ColumnScope.RecorderWaveform(
                     }
                 }
             }
-            if (split) {
+            if (ramp != null) {
                 SpectrumView(
                     Modifier.fillMaxWidth().weight(fraction),
                     columns,
-                    selected,
+                    ramp,
                     data.firstOrNull()?.size ?: 0,
                     playingProgress,
                     playerCursorColor,
