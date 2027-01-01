@@ -9,13 +9,14 @@ buildscript {
     }
     dependencies {
         classpath("org.jetbrains.kotlinx:kotlinx-serialization-json:1.5.0")
-        classpath("com.codingfeline.buildkonfig:buildkonfig-gradle-plugin:0.15.1")
+        classpath("com.codingfeline.buildkonfig:buildkonfig-gradle-plugin:0.25.0")
     }
 }
 
 plugins {
     kotlin("multiplatform")
     id("org.jetbrains.compose")
+    kotlin("plugin.compose")
     id("com.github.jk1.dependency-license-report") version "2.5"
 }
 

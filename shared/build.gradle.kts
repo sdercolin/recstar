@@ -1,6 +1,5 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec
 import com.github.jk1.license.render.JsonReportRenderer
-import org.gradle.kotlin.dsl.support.uppercaseFirstChar
 import java.util.*
 
 buildscript {
@@ -8,18 +7,18 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.20")
         classpath("org.jetbrains.kotlinx:kotlinx-serialization-json:1.5.0")
-        classpath("com.codingfeline.buildkonfig:buildkonfig-gradle-plugin:0.15.1")
+        classpath("com.codingfeline.buildkonfig:buildkonfig-gradle-plugin:0.25.0")
     }
 }
 
 plugins {
     kotlin("multiplatform")
-    kotlin("plugin.serialization") version "1.9.10"
+    kotlin("plugin.serialization")
+    kotlin("plugin.compose")
     id("com.android.library")
     id("org.jetbrains.compose")
-    id("com.codingfeline.buildkonfig") version "0.15.1"
+    id("com.codingfeline.buildkonfig") version "0.25.0"
     id("com.github.jk1.dependency-license-report") version "2.5"
 }
 
@@ -46,7 +45,6 @@ kotlin {
 
     if (includeIos) {
         listOf(
-            iosX64("iosX64"),
             iosArm64("iosArm64"),
             iosSimulatorArm64("iosSimulatorArm64"),
         ).forEach { iosTarget ->
@@ -58,12 +56,8 @@ kotlin {
         }
     }
 
-    targets.all {
-        compilations.all {
-            compilerOptions.configure {
-                freeCompilerArgs = listOf("-Xexpect-actual-classes")
-            }
-        }
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
     sourceSets {
@@ -111,15 +105,12 @@ kotlin {
             }
         }
         if (includeIos) {
-            val iosX64Main by getting
             val iosArm64Main by getting
             val iosSimulatorArm64Main by getting
             val iosMain by creating {
                 dependsOn(commonMain)
-                iosX64Main.dependsOn(this)
                 iosArm64Main.dependsOn(this)
                 iosSimulatorArm64Main.dependsOn(this)
-                resources.srcDirs("$buildDir/generated/src/iosMain/resources")
             }
         }
         val desktopMain by getting {
@@ -149,7 +140,6 @@ android {
 
     sourceSets["main"].manifest.srcFile("src/androidMain/AndroidManifest.xml")
     sourceSets["main"].res.srcDirs("src/androidMain/res")
-    sourceSets["main"].resources.srcDirs("src/commonMain/resources")
 
     defaultConfig {
         minSdk = (findProperty("android.minSdk") as String).toInt()
@@ -178,9 +168,6 @@ buildkonfig {
 
     if (includeIos) {
         targetConfigs {
-            create("iosX64") {
-                buildConfigField(FieldSpec.Type.BOOLEAN, "isDebug", "false")
-            }
             create("iosArm64") {
                 buildConfigField(FieldSpec.Type.BOOLEAN, "isDebug", "false")
             }
@@ -191,15 +178,10 @@ buildkonfig {
     }
 }
 
-task("updateProjectVersions") {
-    doLast {
-        val versionName = findProperty("app.versionName")?.toString() ?: "0.1.0"
-        val versionCode = findProperty("app.versionCode")?.toString()?.toInt() ?: 1
-        val shellScriptFile = rootProject.file("tools/update_ios_version.sh")
-        exec {
-            commandLine("sh", shellScriptFile.absolutePath, versionName, versionCode)
-        }
-    }
+tasks.register<Exec>("updateProjectVersions") {
+    val versionName = findProperty("app.versionName")?.toString() ?: "0.1.0"
+    val versionCode = findProperty("app.versionCode")?.toString()?.toInt() ?: 1
+    commandLine("sh", rootProject.file("tools/update_ios_version.sh").absolutePath, versionName, versionCode)
 }
 
 if (includeIos) {
@@ -209,19 +191,15 @@ if (includeIos) {
         excludes = arrayOf("org.jetbrains.skiko:skiko")
     }
 
-    listOf(
-        "iosX64",
-        "iosArm64",
-        "iosSimulatorArm64",
-    ).forEach { target ->
-        tasks.findByName("compileKotlin${target.uppercaseFirstChar()}")?.apply {
-            dependsOn("generateLicenseReport")
-            doLast {
-                val generated = File("$buildDir/reports/dependency-license/index.json")
-                val source = File("$buildDir/generated/src/iosMain/resources/license-report.json")
-                generated.copyTo(source, overwrite = true)
-            }
-        }
+    val iosLicenseResourcesDir = layout.buildDirectory.dir("generated/iosLicenseReport/composeResources")
+    val copyIosLicenseReport by tasks.registering(Copy::class) {
+        dependsOn("generateLicenseReport")
+        from(layout.buildDirectory.file("reports/dependency-license/index.json"))
+        rename { "license-report.json" }
+        into(iosLicenseResourcesDir.map { it.dir("files") })
+    }
+    compose.resources {
+        customDirectory("iosMain", copyIosLicenseReport.map { iosLicenseResourcesDir.get() })
     }
 }
 
