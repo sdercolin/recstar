@@ -44,15 +44,16 @@ class UpdateTest {
     }
 
     @Test
-    fun fallsBackToNewestReleaseWithMatchingAsset() {
+    fun ignoresReleasesWithoutAssetForPlatform() {
         val releases = listOf(
             release("1.2.0", platforms = listOf("win64.zip", "mac-arm64.dmg")),
-            release("1.2.1", platforms = listOf("win64.zip", "mac-arm64.dmg")),
+            release("1.2.1"),
+            release("1.2.2", platforms = listOf("win64.zip", "mac-arm64.dmg")),
             release("1.3.0"),
         )
         val update = Update.from(releases, Version.from("1.2.0")!!, "-mac-arm64.dmg", includePrerelease = false)!!
-        assertEquals("1.2.1", update.version.toString())
-        assertEquals(listOf("1.2.1"), update.diff.map { it.version.toString() })
+        assertEquals("1.2.2", update.version.toString())
+        assertEquals(listOf("1.2.2"), update.diff.map { it.version.toString() })
     }
 
     @Test
