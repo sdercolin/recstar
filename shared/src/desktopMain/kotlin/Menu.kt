@@ -9,6 +9,7 @@ import androidx.compose.ui.window.MenuScope
 import model.Action
 import repository.LocalAppActionStore
 import repository.LocalAppPreferenceRepository
+import repository.update.Update
 import ui.string.*
 import util.isMacOS
 
@@ -102,6 +103,12 @@ fun FrameWindowScope.Menu() {
                 Action.OpenAppDirectory,
                 string(Strings.MenuHelpOpenAppDirectory),
             )
+            if (Update.currentAssetSuffix != null) {
+                ActionItem(
+                    Action.CheckForUpdates,
+                    string(Strings.MenuHelpCheckForUpdates),
+                )
+            }
             ActionItem(
                 Action.OpenAbout,
                 string(Strings.MenuHelpAbout),

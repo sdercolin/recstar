@@ -24,6 +24,7 @@ import model.AppRecord
 import repository.AppRecordRepository
 import ui.model.DesktopContext
 import ui.model.ScreenOrientation
+import ui.updater.AppUpdater
 import util.Log
 import util.toJavaFile
 
@@ -65,6 +66,7 @@ fun main() =
                 LaunchObserveWindowSize(windowState, dependencies.appRecordRepository)
                 MainView(orientation)
                 Menu()
+                AppUpdater()
             }
         }
     }

@@ -47,6 +47,8 @@ compose.desktop {
                 "jdk.unsupported",
                 "jdk.accessibility",
                 "java.naming",
+                "java.net.http",
+                "jdk.crypto.ec",
             )
             macOS {
                 bundleID = "com.sdercolin.recstar"

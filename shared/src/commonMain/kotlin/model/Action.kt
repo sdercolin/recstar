@@ -50,6 +50,7 @@ enum class Action {
     OpenAppDirectory,
     OpenContentDirectory,
     OpenAbout,
+    CheckForUpdates,
 }
 
 /**
