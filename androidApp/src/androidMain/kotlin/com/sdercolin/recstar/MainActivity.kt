@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity() {
     private fun setImmersiveR(androidContext: AndroidContext) {
         window.setDecorFitsSystemWindows(false)
         window.decorView.setOnApplyWindowInsetsListener { _, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsets.Type.systemBars())
+            val insets = windowInsets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             val safeAreaInsets = SafeAreaInsets(
                 top = insets.top.toFloat(),
                 left = insets.left.toFloat(),
