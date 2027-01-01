@@ -61,6 +61,8 @@ internal class MiniaudioRecorder(
                 _waveDataFlow.value = arrayOf(FloatArray(0))
                 val preference = appPreferenceRepository.value
                 val format = preference.getAudioFormat()
+                val channel = preference.inputChannel.index
+                val captureFormat = if (channel == null) format else format.copy(channelCount = CAPTURE_CHANNELS)
                 val deviceName = withContext(Dispatchers.IO) {
                     MiniaudioEngine(backend).getInputDeviceInfos(preference.desiredInputName, format)
                         ?.selectedDeviceInfo
@@ -68,13 +70,16 @@ internal class MiniaudioRecorder(
                         ?.name
                 }
                 val capture = withContext(Dispatchers.IO) {
-                    MiniaudioContext.get(backend).openCapture(deviceName, format, RING_BUFFER_MS)
+                    MiniaudioContext.get(backend).openCapture(deviceName, captureFormat, RING_BUFFER_MS)
                 }
-                Log.i("MiniaudioRecorder.start: path: ${output.absolutePath}, device: $deviceName, format: $format")
+                Log.i(
+                    "MiniaudioRecorder.start: path: ${output.absolutePath}, device: $deviceName, " +
+                        "format: $format, channel: $channel",
+                )
                 try {
                     session.isRecording = true
                     listener.onStarted()
-                    withContext(Dispatchers.IO) { record(capture, output, format, session) }
+                    withContext(Dispatchers.IO) { record(capture, output, format, channel, session) }
                 } finally {
                     session.isRecording = false
                     withContext(NonCancellable + Dispatchers.IO) { capture.close() }
@@ -93,10 +98,13 @@ internal class MiniaudioRecorder(
         capture: MiniaudioCapture,
         output: File,
         format: AudioFormat,
+        channel: Int?,
         session: Session,
     ) {
         val decoder = PcmDecoder(format)
         val buffer = ByteArray(READ_FRAMES * capture.bytesPerFrame)
+        val bytesPerSample = format.bitDepth / 8
+        val mono = if (channel == null) buffer else ByteArray(READ_FRAMES * bytesPerSample)
         var samples = FloatArray(format.sampleRate)
         var sampleCount = 0
         var lastEmitted = 0L
@@ -114,11 +122,22 @@ internal class MiniaudioRecorder(
                 }
                 val frames = capture.read(buffer)
                 if (frames > 0) {
-                    writer.write(buffer, 0, frames * capture.bytesPerFrame)
+                    if (channel != null) {
+                        for (frame in 0 until frames) {
+                            System.arraycopy(
+                                buffer,
+                                frame * capture.bytesPerFrame + channel * bytesPerSample,
+                                mono,
+                                frame * bytesPerSample,
+                                bytesPerSample,
+                            )
+                        }
+                    }
+                    writer.write(mono, 0, frames * bytesPerSample)
                     if (sampleCount + frames > samples.size) {
                         samples = samples.copyOf(maxOf(samples.size * 2, sampleCount + frames))
                     }
-                    decoder.decodeFirstChannel(buffer, frames, samples, sampleCount)
+                    decoder.decodeFirstChannel(mono, frames, samples, sampleCount)
                     sampleCount += frames
                 }
                 if (stopping && frames == 0) break
@@ -158,6 +177,7 @@ internal class MiniaudioRecorder(
 
     private companion object {
         const val RING_BUFFER_MS = 3000
+        const val CAPTURE_CHANNELS = 2
         const val READ_FRAMES = 4096
         const val POLL_INTERVAL_MS = 10L
         const val WAVEFORM_INTERVAL_MS = 50L

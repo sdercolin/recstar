@@ -150,6 +150,8 @@ fun Strings.ko(): String =
         PreferenceAudioEngineMiniaudio -> "miniaudio (베타)"
         PreferenceAudioBackend -> "오디오 백엔드"
         PreferenceAudioBackendAuto -> "자동"
+        PreferenceInputChannel -> "입력 채널"
+        PreferenceInputChannelMix -> "믹스"
         PreferenceDeviceNameNotFoundTemplate -> "{0} (찾지 못함)"
         PreferenceGroupView -> "보기"
         PreferenceTitleBarStyle -> "타이틀 바 스타일"

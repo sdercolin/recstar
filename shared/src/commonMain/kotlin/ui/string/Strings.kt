@@ -121,6 +121,8 @@ enum class Strings {
     PreferenceAudioEngineMiniaudio,
     PreferenceAudioBackend,
     PreferenceAudioBackendAuto,
+    PreferenceInputChannel,
+    PreferenceInputChannelMix,
     PreferenceDeviceNameNotFoundTemplate,
     PreferenceGroupView,
     PreferenceTitleBarStyle,

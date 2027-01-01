@@ -151,6 +151,8 @@ fun Strings.en(): String =
         PreferenceAudioEngineMiniaudio -> "miniaudio (Beta)"
         PreferenceAudioBackend -> "Audio Backend"
         PreferenceAudioBackendAuto -> "Auto"
+        PreferenceInputChannel -> "Input Channel"
+        PreferenceInputChannelMix -> "Mix"
         PreferenceDeviceNameNotFoundTemplate -> "{0} (Not Found)"
         PreferenceGroupView -> "View"
         PreferenceTitleBarStyle -> "Title Bar Style"
