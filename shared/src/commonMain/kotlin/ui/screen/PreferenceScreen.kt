@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.AlertDialog
 import androidx.compose.material.Divider
 import androidx.compose.material.Icon
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,6 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +58,7 @@ import const.APP_NAME
 import io.LocalFileInteractor
 import io.Paths
 import model.AppPreference
+import model.SPECTROGRAM_OFF
 import repository.LocalAppPreferenceRepository
 import repository.LocalGuideAudioRepository
 import repository.LocalReclistRepository
@@ -313,6 +319,25 @@ private fun ScreenContent() {
             )
         }
         Group(title = string(Strings.PreferenceGroupView)) {
+            SpectrumPreference(value.spectrogramPalette) { name ->
+                repository.update { copy(spectrogramPalette = name) }
+            }
+            val canReset = value.spectrogramHeight != AppPreference.DEFAULT_SPECTROGRAM_HEIGHT
+            Item(
+                title = string(Strings.PreferenceResetSpectrogramDivider),
+                subItem = {
+                    Icon(
+                        imageVector = Icons.Default.RestartAlt,
+                        contentDescription = null,
+                        tint = MaterialTheme.colors.onSurface.copy(alpha = if (canReset) 0.8f else 0.3f),
+                    )
+                },
+                onClick = if (canReset) {
+                    { repository.update { resetSpectrogramDivider() } }
+                } else {
+                    null
+                },
+            )
             SelectionItem(
                 title = string(Strings.PreferenceTitleBarStyle),
                 value = value.titleBarStyle,
@@ -569,4 +594,95 @@ private fun Item(
             it()
         }
     }
+}
+
+@Composable
+private fun SpectrumPreference(
+    name: String?,
+    select: (String) -> Unit,
+) {
+    val title = string(Strings.PreferenceSpectrumColors)
+    val cached by spectrogramPalettes.options.collectAsState()
+    val options = cached ?: builtInRamps
+    LaunchedEffect(name) {
+        spectrogramPalettes.resolve(name)
+    }
+    var open by remember { mutableStateOf(false) }
+    val picker = LocalFileInteractor.current
+    var problem by remember { mutableStateOf<Strings?>(null) }
+    val importTitle = string(Strings.PreferenceSpectrogramPaletteImport)
+    val off = string(Strings.PreferenceSpectrogramPaletteOff)
+    val current = remember(options, name) { savedRamp(options, name) }
+    Item(title = title, info = if (current.name == SPECTROGRAM_OFF) off else current.name, onClick = {
+        spectrogramPalettes.refresh()
+        open = true
+    })
+    if (isDesktop) {
+        var folderOpened by remember { mutableStateOf(false) }
+        val focused = LocalWindowInfo.current.isWindowFocused
+        LaunchedEffect(focused) {
+            if (focused && folderOpened) {
+                folderOpened = false
+                spectrogramPalettes.refresh()
+            }
+        }
+        Item(
+            title = importTitle,
+            info = string(problem ?: Strings.PreferenceSpectrogramPaletteHint),
+            isError = problem != null,
+            onClick = {
+                picker.pickFile(importTitle, listOf("json"), onFinish = { file ->
+                    if (file != null) {
+                        runCatching { importPalette(file) }.onSuccess { imported ->
+                            spectrogramPalettes.refresh()
+                            select(imported)
+                            problem = null
+                        }.onFailure {
+                            problem = (it as? PaletteException)?.reason ?: Strings.PreferenceSpectrogramPaletteFailure
+                        }
+                    }
+                })
+            },
+        )
+        Item(
+            title = string(Strings.PreferenceSpectrogramPaletteFolder),
+            onClick = {
+                val directory = Paths.appRoot.resolve("spectrogram-palettes")
+                directory.mkdirs()
+                folderOpened = true
+                picker.requestOpenFolder(directory)
+            },
+        )
+    }
+    if (!open) return
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(title, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                options.forEach { ramp ->
+                    Column(
+                        Modifier.fillMaxWidth().clickable {
+                            problem = null
+                            select(ramp.name)
+                            open = false
+                        }.padding(vertical = 10.dp),
+                    ) {
+                        val label = if (ramp.name == SPECTROGRAM_OFF) off else ramp.name
+                        Text(if (ramp.name == current.name) "✓  $label" else label)
+                        if (ramp.colors.isNotEmpty()) {
+                            Spacer(Modifier.height(5.dp))
+                            Spacer(
+                                Modifier.fillMaxWidth().height(10.dp)
+                                    .background(Brush.horizontalGradient(ramp.colors)),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { open = false }) { Text(string(Strings.CommonCancel)) }
+        },
+    )
 }

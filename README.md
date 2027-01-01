@@ -94,3 +94,17 @@ See the [README of the project template](README-compose.md) for instructions on 
 ## Credits
 
 Logo designed by InochiPM.
+
+## Recorder spectrogram
+
+The spectrogram is off by default. Choose a palette under Settings → View → Spectrogram Colors to enable it.
+Drag the divider to resize the display or choose Reset Spectrogram Divider to restore its position.
+Choose Off to stop analysis.
+
+On desktop, use Import Spectrogram Palette to add a vLabeler JSON palette. The original filename is preserved.
+Use Open Spectrogram Palette Folder to manage imported palettes. Reopen Spectrogram Colors
+after editing files outside RecStar. If the selected palette is missing on refresh, analysis and display turn off.
+
+The Inferno, Magma, Plasma and Viridis palette data was adapted from
+[vLabeler](https://github.com/sdercolin/vlabeler/tree/main/src/jvmMain/resources/palette)
+by sdercolin and contributors under Apache 2.0.

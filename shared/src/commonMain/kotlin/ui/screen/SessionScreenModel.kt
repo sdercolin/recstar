@@ -28,6 +28,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -277,15 +278,23 @@ class SessionScreenModel(
         errorNotifier,
         appPreferenceRepository,
     ).get()
+    internal var spectrumRamp by mutableStateOf(
+        spectrogramPalettes.resolve(appPreferenceRepository.value.spectrogramPalette),
+    )
+        private set
+
     private val waveformPainter = WaveformPainter(
         recorder.waveDataFlow,
         screenModelScope,
         errorNotifier,
+        { appPreferenceRepository.value.sampleRate.value },
     ).apply {
+        setSpectrumEnabled(spectrumRamp.enabled)
         switch(currentFile)
         recorderListener.waveformPainter = this
     }
 
+    val spectrumFlow = waveformPainter.spectrum
     val waveformFlow: Flow<Array<Array<FloatArray>>> = waveformPainter.flow
 
     private val guidePlayer = AudioPlayerProvider(
@@ -298,6 +307,17 @@ class SessionScreenModel(
     private var isPermissionGranted = permissionChecker.checkAndRequestRecordingPermission()
 
     init {
+        screenModelScope.launch {
+            appPreferenceRepository.flow
+                .map { it.spectrogramPalette }
+                .distinctUntilChanged()
+                .combine(spectrogramPalettes.options) { name, _ -> spectrogramPalettes.resolve(name) }
+                .distinctUntilChanged()
+                .collect { ramp ->
+                    waveformPainter.setSpectrumEnabled(ramp.enabled)
+                    spectrumRamp = ramp
+                }
+        }
         screenModelScope.launch {
             appPreferenceRepository.flow.map { it.guideAudioVolume }.distinctUntilChanged().collect {
                 guidePlayer.setVolume(it)

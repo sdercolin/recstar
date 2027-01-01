@@ -16,12 +16,32 @@ class WaveformPainter(
     private val recordingFlow: Flow<WavData>,
     private val coroutineScope: CoroutineScope,
     private val errorNotifier: ErrorNotifier,
+    private val recordingRate: () -> Int,
 ) {
     private var pointPerPixel = 60
 
     // Layers: [channel][point][max/min]
     private val _flow = MutableStateFlow(emptyArray<Array<FloatArray>>())
     val flow: Flow<Array<Array<FloatArray>>> = _flow
+
+    val spectrum = MutableStateFlow<List<ByteArray>>(emptyList())
+    private var analysis: Job? = null
+
+    private var enabled = true
+
+    fun setSpectrumEnabled(value: Boolean) {
+        if (enabled == value) return
+        enabled = value
+        resetSpectrum()
+        if (value) {
+            if (job?.isActive == true) analyzeRecording() else consumePendingFile()
+        }
+    }
+
+    private fun resetSpectrum() {
+        analysis?.cancel()
+        spectrum.value = emptyList()
+    }
 
     private val wavReader = WavReader()
 
@@ -35,13 +55,19 @@ class WaveformPainter(
 
     private fun consumePendingFile() {
         val file = pendingFile ?: return
+        resetSpectrum()
         if (file.isFile) {
             runCatching {
-                wavReader.read(file)
+                wavReader.readSample(file)
             }.onFailure {
                 errorNotifier.notify(it)
             }.onSuccess {
-                _flow.value = getSampledData(it)
+                _flow.value = getSampledData(it.frames)
+                if (!enabled) return@onSuccess
+                val analyzer = Spectrum(it.rate)
+                analysis = coroutineScope.launch {
+                    spectrum.value = kotlinx.coroutines.withContext(Dispatchers.Default) { analyzer.update(it.frames) }
+                }
             }
         } else {
             _flow.value = emptyArray()
@@ -52,6 +78,8 @@ class WaveformPainter(
 
     fun onStartRecording() {
         job?.cancel()
+        resetSpectrum()
+        if (enabled) analyzeRecording()
         job = coroutineScope.launch(Dispatchers.Default) {
             recordingFlow.collect { data ->
                 _flow.value = getSampledData(data)
@@ -59,7 +87,17 @@ class WaveformPainter(
         }
     }
 
+    private fun analyzeRecording() {
+        val analyzer = Spectrum(recordingRate())
+        analysis = coroutineScope.launch {
+            recordingFlow.collect { data ->
+                spectrum.value = kotlinx.coroutines.withContext(Dispatchers.Default) { analyzer.update(data) }
+            }
+        }
+    }
+
     fun clear() {
+        resetSpectrum()
         job?.cancel()
         job = null
         _flow.value = emptyArray()
@@ -91,6 +129,7 @@ class WaveformPainter(
 
     fun onStopRecording(isSwitchingScheduled: Boolean) {
         coroutineScope.launch {
+            resetSpectrum()
             job?.cancelAndJoin()
             job = null
             if (!isSwitchingScheduled) {
@@ -100,6 +139,7 @@ class WaveformPainter(
     }
 
     fun dispose() {
+        resetSpectrum()
         job?.cancel()
         job = null
         pendingFile = null
