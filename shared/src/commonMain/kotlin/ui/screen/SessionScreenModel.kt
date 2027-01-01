@@ -28,6 +28,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -173,7 +174,7 @@ class SessionScreenModel(
                 if (reclistHasComment) {
                     comments?.get(currentSentence.text) ?: string(Strings.SessionScreenCommentEmpty)
                 } else {
-                    // Always show the file name for reclists without comments.
+                    // If the reclist is not configured with comments, show the file name regardless of the title bar style.
                     currentSentence.text
                 }
             }
@@ -277,14 +278,10 @@ class SessionScreenModel(
         errorNotifier,
         appPreferenceRepository,
     ).get()
-    internal var spectrumRamp by mutableStateOf(resolveRamp(appPreferenceRepository.value.spectrogramPalette))
+    internal var spectrumRamp by mutableStateOf(
+        spectrogramPalettes.resolve(appPreferenceRepository.value.spectrogramPalette),
+    )
         private set
-
-    internal fun refreshSpectrumRamp() {
-        val ramp = resolveRamp(appPreferenceRepository.value.spectrogramPalette)
-        waveformPainter.setSpectrumEnabled(ramp.enabled)
-        spectrumRamp = ramp
-    }
 
     private val waveformPainter = WaveformPainter(
         recorder.waveDataFlow,
@@ -314,7 +311,12 @@ class SessionScreenModel(
             appPreferenceRepository.flow
                 .map { it.spectrogramPalette }
                 .distinctUntilChanged()
-                .collect { refreshSpectrumRamp() }
+                .combine(spectrogramPalettes.options) { name, _ -> spectrogramPalettes.resolve(name) }
+                .distinctUntilChanged()
+                .collect { ramp ->
+                    waveformPainter.setSpectrumEnabled(ramp.enabled)
+                    spectrumRamp = ramp
+                }
         }
         screenModelScope.launch {
             appPreferenceRepository.flow.map { it.guideAudioVolume }.distinctUntilChanged().collect {

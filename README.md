@@ -102,8 +102,8 @@ Drag the divider to resize the display or choose Reset Spectrogram Divider to re
 Choose Off to stop analysis.
 
 On desktop, use Import Spectrogram Palette to add a vLabeler JSON palette. The original filename is preserved.
-Use Open Spectrogram Palette Folder to manage imported palettes. If the selected palette is missing when
-the recorder regains focus, the spectrogram and its analysis turn off.
+Use Open Spectrogram Palette Folder to manage imported palettes. Reopen Spectrogram Colors
+after editing files outside RecStar. If the selected palette is missing on refresh, analysis and display turn off.
 
 The Inferno, Magma, Plasma and Viridis palette data was adapted from
 [vLabeler](https://github.com/sdercolin/vlabeler/tree/main/src/jvmMain/resources/palette)

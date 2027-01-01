@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +58,7 @@ import const.APP_NAME
 import io.LocalFileInteractor
 import io.Paths
 import model.AppPreference
+import model.SPECTROGRAM_OFF
 import repository.LocalAppPreferenceRepository
 import repository.LocalGuideAudioRepository
 import repository.LocalReclistRepository
@@ -591,41 +594,54 @@ private fun SpectrumPreference(
     select: (String) -> Unit,
 ) {
     val title = string(Strings.PreferenceSpectrumColors)
-    var options by remember { mutableStateOf(palettes()) }
+    val cached by spectrogramPalettes.options.collectAsState()
+    val options = cached ?: builtInRamps
+    LaunchedEffect(name) {
+        spectrogramPalettes.resolve(name)
+    }
     var open by remember { mutableStateOf(false) }
     val picker = LocalFileInteractor.current
     var problem by remember { mutableStateOf<Strings?>(null) }
-    val importTitle = string(Strings.PaletteImport)
-    val off = string(Strings.PaletteOff)
+    val importTitle = string(Strings.PreferenceSpectrogramPaletteImport)
+    val off = string(Strings.PreferenceSpectrogramPaletteOff)
     val current = remember(options, name) { savedRamp(options, name) }
-    Item(title = title, info = if (current.name == "Off") off else current.name, onClick = {
-        options = palettes()
+    Item(title = title, info = if (current.name == SPECTROGRAM_OFF) off else current.name, onClick = {
+        spectrogramPalettes.refresh()
         open = true
     })
     if (isDesktop) {
+        var folderOpened by remember { mutableStateOf(false) }
+        val focused = LocalWindowInfo.current.isWindowFocused
+        LaunchedEffect(focused) {
+            if (focused && folderOpened) {
+                folderOpened = false
+                spectrogramPalettes.refresh()
+            }
+        }
         Item(
             title = importTitle,
-            info = string(problem ?: Strings.PaletteHint),
+            info = string(problem ?: Strings.PreferenceSpectrogramPaletteHint),
             isError = problem != null,
             onClick = {
                 picker.pickFile(importTitle, listOf("json"), onFinish = { file ->
                     if (file != null) {
                         runCatching { importPalette(file) }.onSuccess { imported ->
-                            options = palettes()
+                            spectrogramPalettes.refresh()
                             select(imported)
                             problem = null
                         }.onFailure {
-                            problem = (it as? PaletteException)?.reason ?: Strings.PaletteFailure
+                            problem = (it as? PaletteException)?.reason ?: Strings.PreferenceSpectrogramPaletteFailure
                         }
                     }
                 })
             },
         )
         Item(
-            title = string(Strings.PaletteFolder),
+            title = string(Strings.PreferenceSpectrogramPaletteFolder),
             onClick = {
                 val directory = Paths.appRoot.resolve("spectrogram-palettes")
                 directory.mkdirs()
+                folderOpened = true
                 picker.requestOpenFolder(directory)
             },
         )
@@ -644,7 +660,7 @@ private fun SpectrumPreference(
                             open = false
                         }.padding(vertical = 10.dp),
                     ) {
-                        val label = if (ramp.name == "Off") off else ramp.name
+                        val label = if (ramp.name == SPECTROGRAM_OFF) off else ramp.name
                         Text(if (ramp.name == current.name) "✓  $label" else label)
                         if (ramp.colors.isNotEmpty()) {
                             Spacer(Modifier.height(5.dp))

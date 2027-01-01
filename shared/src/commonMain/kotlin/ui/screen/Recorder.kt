@@ -58,7 +58,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -92,10 +91,6 @@ fun Recorder(
         MaterialTheme.colors.surface
     } else {
         MaterialTheme.colors.background
-    }
-    val focused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(model, focused) {
-        if (focused) model.refreshSpectrumRamp()
     }
     LaunchRecordingKeyPress(model)
     LaunchSwitchSentenceKeyPress(model)

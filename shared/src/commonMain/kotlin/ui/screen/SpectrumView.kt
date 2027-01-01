@@ -8,7 +8,10 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import io.Paths
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
+import model.SPECTROGRAM_OFF
 import ui.string.Strings
 
 internal class Ramp(val name: String, val colors: List<Color>) {
@@ -19,7 +22,7 @@ internal fun parseRamp(text: String): Ramp {
     val json = Json.parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject
     require(json.getValue("name").jsonPrimitive.isString)
     val name = json.getValue("name").jsonPrimitive.content.trim()
-    require(name.isNotEmpty() && name != "Off")
+    require(name.isNotEmpty() && name != SPECTROGRAM_OFF)
     val items = json.getValue("items").jsonArray
     require(items.size in 2..65536)
     var sum = 0.0
@@ -64,20 +67,33 @@ internal fun palettes(): List<Ramp> {
             it.isFile && it.name.endsWith(".json", true)
         }.sortedBy { it.name }.mapNotNull { runCatching { parseRamp(it.readText()) }.getOrNull() }
     }.getOrDefault(emptyList())
-    return (builtInRamps + custom).distinctBy { it.name }.sortedBy { it.name == "Off" }
+    return (builtInRamps + custom).distinctBy { it.name }.sortedBy { it.name == SPECTROGRAM_OFF }
 }
 
 internal fun savedRamp(
     options: List<Ramp>,
     name: String?,
 ): Ramp {
-    return options.find { it.name == name } ?: builtInRamps.first { it.name == "Off" }
+    return options.find { it.name == name } ?: builtInRamps.first { it.name == SPECTROGRAM_OFF }
 }
 
-internal fun resolveRamp(name: String?): Ramp {
-    val builtIn = builtInRamps.find { it.name == (name ?: "Off") }
-    return builtIn ?: savedRamp(palettes(), name)
+internal class SpectrogramPalettes(private val load: () -> List<Ramp>) {
+    private val cached = MutableStateFlow<List<Ramp>?>(null)
+    val options = cached.asStateFlow()
+
+    fun refresh() {
+        cached.value = load()
+    }
+
+    fun resolve(name: String?): Ramp {
+        if (cached.value == null && name != null && builtInRamps.none { it.name == name }) {
+            refresh()
+        }
+        return savedRamp(cached.value ?: builtInRamps, name)
+    }
 }
+
+internal val spectrogramPalettes = SpectrogramPalettes(::palettes)
 
 internal expect fun spectrumBitmap(
     width: Int,
@@ -129,15 +145,17 @@ internal fun SpectrumView(
 internal class PaletteException(val reason: Strings) : IllegalArgumentException()
 
 internal fun importPalette(source: io.File): String {
-    if (!source.name.endsWith(".json", true)) throw PaletteException(Strings.PaletteInvalid)
+    if (!source.name.endsWith(".json", true)) throw PaletteException(Strings.PreferenceSpectrogramPaletteInvalid)
     val text = source.readText()
-    val ramp = runCatching { parseRamp(text) }.getOrElse { throw PaletteException(Strings.PaletteInvalid) }
+    val ramp = runCatching { parseRamp(text) }.getOrElse {
+        throw PaletteException(Strings.PreferenceSpectrogramPaletteInvalid)
+    }
     val options = palettes()
     val target = folder.resolve(source.name)
     if (options.any { it.name.equals(ramp.name, ignoreCase = true) } ||
         target.exists() || folder.listFiles().any { it.name.equals(source.name, ignoreCase = true) }
     ) {
-        throw PaletteException(Strings.PaletteDuplicate)
+        throw PaletteException(Strings.PreferenceSpectrogramPaletteDuplicate)
     }
     source.copyTo(target, overwrite = false)
     return ramp.name
