@@ -103,6 +103,10 @@ fun FrameWindowScope.Menu() {
                 string(Strings.MenuHelpOpenAppDirectory),
             )
             ActionItem(
+                Action.CheckForUpdates,
+                string(Strings.MenuHelpCheckForUpdates),
+            )
+            ActionItem(
                 Action.OpenAbout,
                 string(Strings.MenuHelpAbout),
             )

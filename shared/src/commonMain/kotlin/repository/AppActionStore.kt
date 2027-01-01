@@ -52,6 +52,7 @@ class AppActionStore(
             Action.OpenAppDirectory -> true
             Action.OpenContentDirectory -> true
             Action.OpenAbout -> true
+            Action.CheckForUpdates -> true
         }
 
     fun dispatch(action: Action) {

@@ -12,4 +12,6 @@ data class AppRecord(
     val sessionSortingMethod: SortingMethod? = null,
     val guideAudioSortingMethod: SortingMethod? = null,
     val reclistSortingMethod: SortingMethod? = null,
+    val ignoredUpdateVersions: List<String> = emptyList(),
+    val updateDownloadDirectory: String? = null,
 )
